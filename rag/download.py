@@ -7,10 +7,14 @@ from tempfile import NamedTemporaryFile
 
 import httpx
 
-from rag import encoder, reader
+from rag import encoder, reader, reranker
 
 MODELS = Path(".models")
-MANIFEST = {"encoder": encoder.MODEL, "reader": reader.MODEL}
+MANIFEST = {
+    "encoder": encoder.MODEL,
+    "reader": reader.MODEL,
+    "reranker": reranker.MODEL,
+}
 
 
 def sha256(path: Path) -> str:

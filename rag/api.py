@@ -5,12 +5,15 @@ from fastapi import FastAPI, HTTPException, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
 from rag.pipeline import Pipeline
+from rag.search import Mode
 
 
 class Question(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     question: str = Field(min_length=1, max_length=500)
     document_id: str | None = Field(default=None, pattern="^[a-f0-9]{64}$")
+    mode: Mode = "rerank"
+    keyword_weight: float = Field(default=0.5, gt=0, lt=1)
     k: int = Field(default=5, ge=1, le=10)
 
 
@@ -20,7 +23,7 @@ def create_app(database=Path(".data/library.sqlite3")):
         app.state.pipeline = Pipeline(database)
         yield
 
-    app = FastAPI(title="Document Q&A", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="Hybrid document Q&A", version="2.0.0", lifespan=lifespan)
 
     @app.post("/api/documents", status_code=201)
     def upload(file: UploadFile):
@@ -36,8 +39,12 @@ def create_app(database=Path(".data/library.sqlite3")):
 
     @app.delete("/api/documents/{document_id}", status_code=204)
     def delete(document_id: str):
-        if not app.state.pipeline.library.delete(document_id):
+        if not app.state.pipeline.delete(document_id):
             raise HTTPException(404, "Document not found.")
+
+    @app.post("/api/search")
+    def search(body: Question):
+        return app.state.pipeline.retrieve(**body.model_dump())
 
     @app.post("/api/ask")
     def ask(body: Question):
