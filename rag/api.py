@@ -229,13 +229,8 @@ def create_app(database=Path(".data/library.sqlite3"), *, seed=False, demo=False
             report = {k: report[k] for k in ("queries", "passages", "modes", "qa")}
         return {**values, "evaluation": report}
 
-    static = (
-        Path("public")
-        if demo and Path("public/index.html").exists()
-        else Path("web/dist")
-    )
-    if (static / "index.html").exists():
-        app.mount("/", StaticFiles(directory=static, html=True), name="web")
+    if not demo and Path("web/dist/index.html").exists():
+        app.mount("/", StaticFiles(directory="web/dist", html=True), name="web")
     return app
 
 

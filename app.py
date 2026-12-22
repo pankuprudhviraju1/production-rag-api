@@ -3,7 +3,10 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from fastapi.staticfiles import StaticFiles
+
 from rag.api import create_app
 
 workspace = TemporaryDirectory(prefix="folio-")
 app = create_app(Path(workspace.name) / "sample.sqlite3", seed=True, demo=True)
+app.mount("/", StaticFiles(directory="web/dist", html=True), name="web")
