@@ -1,12 +1,20 @@
 # Folio · Production RAG API
 
+**[Try the live demo →](https://folio-rag-prudhvi.vercel.app/)** · [Explore the API](https://folio-rag-prudhvi.vercel.app/docs) · [See the benchmark](evaluation/README.md)
+
 Upload a PDF, ask a question and open the cited passage to check the answer. Folio runs three small language models on CPU. The default setup works without an API key, GPU or external database.
 
-![Folio workspace with the sample handbook, search controls and suggested questions](docs/workspace.png)
+[![Open Folio and ask a question about the sample handbook](docs/workspace.png)](https://folio-rag-prudhvi.vercel.app/)
 
-[See a citation](docs/citation.png) · [View analytics](docs/analytics.png) · [Read the benchmark](evaluation/README.md)
+[See a citation](docs/citation.png) · [View analytics](docs/analytics.png)
 
-## Try it
+## Try it online
+
+[Open Folio](https://folio-rag-prudhvi.vercel.app/) and choose the travel allowance question. Follow the citation to see the highlighted $65 allowance on page 2. No sign-in is required. The first request may take a few seconds while the models start.
+
+The public demo accepts up to three text PDFs at a time, each up to 3 MiB and 64 passages. The server processes your PDF and returns its index to your browser tab. Questions send the selected indexes back for retrieval. Refreshing clears your uploads and chats. Use non-sensitive files only.
+
+## Run with Docker
 
 ```sh
 git clone https://github.com/pankuprudhviraju1/production-rag-api.git
@@ -102,6 +110,8 @@ curl -N "$base/api/ask/stream" -H 'Content-Type: application/json' \
 Search and ask accept `question`, optional `document_id`, `mode`, `k` from 1 to 10 and `keyword_weight` strictly between 0 and 1. Questions are independent. Chat history stays in browser memory until reload.
 
 ## Configuration and deployment boundaries
+
+The live demo uses [the Vercel entrypoint](app.py) with a read-only sample library. The deployment build downloads the pinned models, compresses the reader losslessly and builds the React UI. The Docker and native configurations below use a persistent local library.
 
 See [the environment example](.env.example). Docker Compose reads `.env`. For native runs export variables before starting the API.
 
