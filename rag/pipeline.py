@@ -7,6 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from time import perf_counter
 
+from rag import aadhaar
 from rag.bundle import Bundle, build_index
 from rag.download import MODELS
 from rag.encoder import Encoder
@@ -84,15 +85,19 @@ class Pipeline:
         uploads: tuple[Bundle, ...] = (),
         include_sample: bool = True,
     ):
-        if uploads or not include_sample:
+        temporary = bool(uploads) or not include_sample
+        if temporary:
             # Demo uploads exist for one request and never enter shared caches.
             sample = self._index(None) if include_sample else None
             index = build_index(uploads, sample, document_id)
-            vector = self.encoder.embed([question])[0]
         else:
             with self._lock:
                 index = self._index(document_id)
-            vector = self._query(question)
+        if aadhaar.requested(question):
+            return aadhaar.lookup(index.passages)
+        vector = (
+            self.encoder.embed([question])[0] if temporary else self._query(question)
+        )
         return index.search(question, vector, self.reranker, mode, k, keyword_weight)
 
     def _read(self, question, evidence):
@@ -125,7 +130,8 @@ class Pipeline:
         evidence = [
             hit
             for hit in hits
-            if hit["score"] >= 0.24 or (hit["rerank"] is not None and hit["rerank"] > 0)
+            if (hit["score"] is not None and hit["score"] >= 0.24)
+            or (hit["rerank"] is not None and hit["rerank"] > 0)
         ]
         usage = {
             "engine": "MiniLM SQuAD2",
@@ -135,7 +141,13 @@ class Pipeline:
             "output_tokens": None,
         }
         fallback = False
-        if self.generator.url and evidence:
+        if aadhaar.requested(question):
+            # Never let a free-text model substitute a date or guess a masked ID.
+            usage["engine"] = "Aadhaar number lookup"
+            mode = "field"
+            answer = hits[0]["text"] if hits else ""
+            citations = [{**hit, "quote": hit["text"]} for hit in hits]
+        elif self.generator.url and evidence:
             try:
                 answer, citations, usage = self.generator.generate(question, evidence)
             except Exception as exc:

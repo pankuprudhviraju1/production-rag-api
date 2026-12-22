@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 
+from rag import aadhaar
 from rag.pipeline import Pipeline
 
 logger = logging.getLogger(__name__)
@@ -75,7 +76,9 @@ class Service:
         start = monotonic()
         revision = self.pipeline.revision
         cache_key = (revision, body)
-        shareable = not getattr(body, "uploads", ())
+        shareable = not getattr(body, "uploads", ()) and not aadhaar.requested(
+            body.question
+        )
         entry = self.cache.get(cache_key) if shareable else None
         cached = entry is not None and start - entry[0] < 300
         try:

@@ -166,7 +166,7 @@ export function Answer({
       {trace && (
         <Modal wide title="Retrieval details" close={() => setTrace(false)}>
           <p>
-            {modes[t.mode]} · {t.engine}
+            {t.mode === "field" ? "Exact field" : modes[t.mode]} · {t.engine}
             {t.cached ? " · Cached" : ""}
           </p>
           <p className="small">
@@ -189,7 +189,9 @@ export function Answer({
                 {i + 1}. {hit.filename} · Page {hit.page}
               </summary>
               <div className="small">
-                Cosine {hit.score.toFixed(3)}
+                {hit.score === null
+                  ? "Number found in the selected document"
+                  : "Cosine " + hit.score.toFixed(3)}
                 {hit.bm25 != null && " · BM25 " + hit.bm25.toFixed(2)}
                 {hit.rrf != null && " · RRF " + hit.rrf.toFixed(5)}
                 {hit.rerank != null && " · Logit " + hit.rerank.toFixed(2)}

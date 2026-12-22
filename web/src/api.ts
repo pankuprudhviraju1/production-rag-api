@@ -23,7 +23,7 @@ export type Passage = {
   filename: string;
   page: number;
   text: string;
-  score: number;
+  score: number | null;
   bm25: number | null;
   rrf: number | null;
   rerank: number | null;
@@ -36,7 +36,7 @@ export type Result = {
   passages: Passage[];
   trace: {
     id: string;
-    mode: Mode;
+    mode: Mode | "field";
     cached: boolean;
     fallback: boolean;
     latency_ms: number;
