@@ -1,5 +1,6 @@
 """Local extractive reading with deepset MiniLM trained on SQuAD 2.0."""
 
+import gzip
 import re
 from pathlib import Path
 
@@ -56,8 +57,16 @@ class Reader:
         self.tokenizer.enable_padding()
         options = ort.SessionOptions()
         options.intra_op_num_threads = 2
+        weights = path / "model.onnx"
+        # Vercel packages this large reader losslessly to fit the function limit.
+        source: str | bytes
+        if weights.exists():
+            source = str(weights)
+        else:
+            with gzip.open(path / "model.onnx.gz", "rb") as compressed:
+                source = compressed.read()
         self.model = ort.InferenceSession(
-            str(path / "model.onnx"), options, providers=["CPUExecutionProvider"]
+            source, options, providers=["CPUExecutionProvider"]
         )
 
     def answer(self, question: str, passages: list[str]) -> tuple[int, str] | None:
