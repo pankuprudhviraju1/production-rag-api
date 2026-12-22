@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "functions": {
+    "app.py": {
+      "excludeFiles": "{web/node_modules/**,web/src/**,web/tests/**,tests/**,docs/**,.data/**}"
+    }
+  }
+}

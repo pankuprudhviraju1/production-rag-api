@@ -9,11 +9,13 @@ export type Doc = {
   filename: string;
   pages: number;
   chunks: number;
+  bundle?: object;
 };
 export type Config = {
   sample_id: string;
   model: string | null;
   key_required: boolean;
+  demo?: boolean;
 };
 export type Passage = {
   id: number;

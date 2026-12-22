@@ -75,17 +75,18 @@ class Service:
         start = monotonic()
         revision = self.pipeline.revision
         cache_key = (revision, body)
-        entry = self.cache.get(cache_key)
+        shareable = not getattr(body, "uploads", ())
+        entry = self.cache.get(cache_key) if shareable else None
         cached = entry is not None and start - entry[0] < 300
         try:
             if cached:
                 result = entry[1]
                 self.cache.move_to_end(cache_key)
             else:
-                result = await self.run(lambda: self.pipeline.ask(**body.model_dump()))
+                result = await self.run(lambda: self.pipeline.ask(**dict(body)))
                 if revision != self.pipeline.revision:
                     raise HTTPException(409, "Library changed. Ask again.")
-                if not result["trace"]["fallback"]:
+                if shareable and not result["trace"]["fallback"]:
                     self.cache[cache_key] = (monotonic(), result)
                     if len(self.cache) > 128:
                         self.cache.popitem(last=False)

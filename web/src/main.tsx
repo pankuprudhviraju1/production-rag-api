@@ -43,6 +43,8 @@ import { Modal, Answer } from "./Evidence";
 import { Analytics } from "./Analytics";
 import "./style.css";
 
+const demoNotice =
+  "The demo server processes PDFs and questions. Avoid sensitive files. Refreshing clears your uploads.";
 const suggestions = [
   [Plane, "What is the daily meal allowance for travel?"],
   [Laptop, "How much can I spend on home office equipment?"],
@@ -149,7 +151,9 @@ function App() {
   const input = useRef<HTMLTextAreaElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const current = chats.find((c) => c.id === active);
-  const busy = pending || uploading;
+  const demo = config?.demo === true;
+  const busy = pending || uploading || !config;
+  const uploads = docs.filter((doc) => doc.id !== config?.sample_id);
   const sample = docs.find((d) => d.id === config?.sample_id);
   const showSample = sample && (!scope || scope === sample.id);
   function fail(e: unknown) {
@@ -210,8 +214,13 @@ function App() {
     setError("");
     setUploading(true);
     try {
-      if (file && file.size > 10 * 1024 * 1024)
-        throw new Error("Choose a PDF smaller than 10 MiB.");
+      const maxMiB = demo ? 3 : 10;
+      if (file && file.size > maxMiB * 1024 * 1024)
+        throw new Error(`Choose a PDF up to ${maxMiB} MiB.`);
+      if (demo && file && uploads.length >= 3)
+        throw new Error(
+          "This demo supports three uploads. Remove a PDF from the library to add another.",
+        );
       const form = new FormData();
       if (file) form.append("file", file);
       const item = await api<Doc>(
@@ -219,6 +228,12 @@ function App() {
         "POST",
         file ? form : undefined,
       );
+      if (demo && item.chunks > 64)
+        throw new Error(
+          "The demo supports 64 passages per PDF. Try a shorter document.",
+        );
+      if (demo && item.id !== config?.sample_id && !item.bundle)
+        throw new Error("The PDF index is unavailable. Try uploading again.");
       setDocs((prev) =>
         prev.some((d) => d.id === item.id) ? prev : [...prev, item],
       );
@@ -232,7 +247,7 @@ function App() {
   async function deleteDoc(doc: Doc) {
     setRemove(undefined);
     try {
-      await api("documents/" + doc.id, "DELETE");
+      if (!demo) await api("documents/" + doc.id, "DELETE");
       setDocs((prev) => prev.filter((d) => d.id !== doc.id));
       setChats((prev) =>
         prev.filter(
@@ -268,6 +283,13 @@ function App() {
           mode,
           k: count,
           keyword_weight: weight / 100,
+          // In the hosted demo only the selected PDF indexes travel with a question.
+          ...(demo && {
+            include_sample: Boolean(showSample),
+            uploads: uploads
+              .filter((doc) => !scope || scope === doc.id)
+              .map((doc) => doc.bundle),
+          }),
         },
         setDraft,
       );
@@ -312,9 +334,11 @@ function App() {
         aria-label="Question"
         maxLength={500}
         placeholder={
-          docs.length
-            ? "Ask a question about your documents…"
-            : "Upload a PDF to get started…"
+          !config
+            ? "Connecting to your workspace…"
+            : docs.length
+              ? "Ask a question about your documents…"
+              : "Upload a PDF to get started…"
         }
         value={question}
         disabled={!docs.length}
@@ -435,6 +459,7 @@ function App() {
             Documents<span>{docs.length}</span>
           </div>
           {uploadButton}
+          {demo && <p className="uploadNote">{demoNotice}</p>}
           <div className="documentList">
             {docs.map((doc) => (
               <button
@@ -480,9 +505,11 @@ function App() {
           <span className={config ? "online" : ""} />
           {!config
             ? "Connecting…"
-            : config.model
-              ? "Connected model"
-              : "Local models"}
+            : demo
+              ? "Live demo"
+              : config.model
+                ? "Connected model"
+                : "Local models"}
           <button
             className="icon"
             aria-label="Settings"
@@ -536,9 +563,13 @@ function App() {
                 <img className="landscape" alt="" src="/landscape.svg" />
                 <h1>Ask your documents</h1>
                 <p>
-                  {docs.length
-                    ? "Get answers backed by quotes and page citations."
-                    : "Upload a PDF or try the sample handbook."}
+                  {!config
+                    ? error
+                      ? "Unable to connect to your workspace."
+                      : "Preparing the document library…"
+                    : docs.length
+                      ? "Get answers backed by quotes and page citations."
+                      : "Upload a PDF or try the sample handbook."}
                 </p>
                 {composer}
                 {showSample ? (
@@ -562,6 +593,13 @@ function App() {
                       ))}
                     </div>
                   </div>
+                ) : !config ? (
+                  !error && (
+                    <div className="start" role="status">
+                      <LoaderCircle size={18} className="spin" />
+                      Starting Folio…
+                    </div>
+                  )
                 ) : (
                   !docs.length && (
                     <div className="start">
@@ -612,9 +650,12 @@ function App() {
               {uploadButton}
             </div>
             <p>
-              Text PDFs up to 10 MiB and 100 pages. Select a file to start a
-              chat.
+              {demo
+                ? "Upload up to three text PDFs, each up to 3 MiB and 64 indexed passages."
+                : "Text PDFs up to 10 MiB and 100 pages."}{" "}
+              Select a file to start a chat.
             </p>
+            {demo && <p className="small">{demoNotice}</p>}
             {config?.model && (
               <p>
                 Questions and retrieved passages may be sent to {config.model}.
@@ -679,11 +720,13 @@ function App() {
       {settings && (
         <Modal title="Search settings" close={() => setSettings(false)}>
           <p>
-            {config?.model
-              ? "Questions and matching passages are sent to " +
-                config.model +
-                "."
-              : "The models run locally. Your PDFs stay on this server."}
+            {demo
+              ? demoNotice
+              : config?.model
+                ? "Questions and matching passages are sent to " +
+                  config.model +
+                  "."
+                : "The models run locally. Your PDFs stay on this server."}
           </p>
           <label>
             Passages to retrieve <strong>{count}</strong>

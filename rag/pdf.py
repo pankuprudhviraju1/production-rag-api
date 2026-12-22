@@ -1,9 +1,11 @@
 """Extract page text in a fresh, resource-limited Python process."""
 
+import importlib.util
 import io
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PAGES = 100
@@ -22,8 +24,10 @@ def extract(pdf: bytes) -> list[str]:
         raise ValueError(_INVALID)
     try:
         # No model imports, app secrets, temp files, or parser diagnostics in the API.
+        # Serverless packages can live outside of the interpreter's site-packages.
+        packages = Path(importlib.util.find_spec("pypdf").origin).parent.parent
         result = subprocess.run(
-            [sys.executable, "-I", "-B", __file__],
+            [sys.executable, "-I", "-B", __file__, str(packages)],
             input=pdf,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -107,4 +111,5 @@ def _parse(pdf: bytes) -> dict:
 
 if __name__ == "__main__":
     _limit_worker()
+    sys.path.insert(0, sys.argv[1])
     print(json.dumps(_parse(sys.stdin.buffer.read(MAX_BYTES + 1))))

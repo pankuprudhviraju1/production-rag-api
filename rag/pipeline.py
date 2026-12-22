@@ -7,6 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from time import perf_counter
 
+from rag.bundle import Bundle, build_index
 from rag.download import MODELS
 from rag.encoder import Encoder
 from rag.generation import Generator
@@ -80,12 +81,19 @@ class Pipeline:
         k=5,
         mode: Mode = "rerank",
         keyword_weight=0.5,
+        uploads: tuple[Bundle, ...] = (),
+        include_sample: bool = True,
     ):
-        with self._lock:
-            index = self._index(document_id)
-        return index.search(
-            question, self._query(question), self.reranker, mode, k, keyword_weight
-        )
+        if uploads or not include_sample:
+            # Demo uploads exist for one request and never enter shared caches.
+            sample = self._index(None) if include_sample else None
+            index = build_index(uploads, sample, document_id)
+            vector = self.encoder.embed([question])[0]
+        else:
+            with self._lock:
+                index = self._index(document_id)
+            vector = self._query(question)
+        return index.search(question, vector, self.reranker, mode, k, keyword_weight)
 
     def _read(self, question, evidence):
         result = (
@@ -106,9 +114,13 @@ class Pipeline:
         k=5,
         mode: Mode = "rerank",
         keyword_weight=0.5,
+        uploads: tuple[Bundle, ...] = (),
+        include_sample: bool = True,
     ):
         start = perf_counter()
-        hits = self.retrieve(question, document_id, k, mode, keyword_weight)
+        hits = self.retrieve(
+            question, document_id, k, mode, keyword_weight, uploads, include_sample
+        )
         retrieved = perf_counter()
         evidence = [
             hit
