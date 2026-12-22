@@ -9,6 +9,12 @@ from collections.abc import Iterator
 # Keep identifiers intact, including the non-breaking hyphen common in PDFs.
 _WORD = re.compile(r"[^\W_]+(?:[-_][^\W_]+)*")
 _SEPARATOR = re.compile(r"[-_]")
+# A match on a function word alone can displace a strong vector hit in fusion.
+_STOPWORDS = frozenset(
+    "a an and are as at be been by can could did do does for from had has have how "  # noqa: SIM905
+    "i if in into is it its me my of on or our should that the their they this to "
+    "was we were what when where which who why will with would you your".split()
+)
 
 
 def _terms(text: str) -> Iterator[str]:
@@ -39,6 +45,8 @@ class BM25:
         scores = [0.0] * n
         # Count a repeated query term once, preserving the order of additions.
         for term in dict.fromkeys(_terms(question)):
+            if term in _STOPWORDS:
+                continue
             matches = self._postings.get(term, ())
             df = len(matches)
             idf = math.log1p((n - df + 0.5) / (df + 0.5))

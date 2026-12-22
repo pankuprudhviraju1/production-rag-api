@@ -19,6 +19,13 @@ def test_rare_terms_and_length_normalization():
     assert rare > common > longer == same_length > 0
 
 
+def test_function_words_cannot_create_spurious_matches():
+    index = BM25(["What is in the box?", "Serial IN-90"])
+    assert index.scores("What is in the") == [0.0, 0.0]
+    assert index.scores("What is IN-90?") == index.scores("IN-90")
+    assert index.scores("IN-90")[1] > 0
+
+
 def test_bm25_saturates_with_term_frequency():
     index = BM25(["field work", "field field", "no match"])
     idf = math.log1p(1.5 / 2.5)

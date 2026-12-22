@@ -11,3 +11,6 @@ __pycache__/
 .DS_Store
 node_modules/
 dist/
+
+web/test-results/
+web/playwright-report/

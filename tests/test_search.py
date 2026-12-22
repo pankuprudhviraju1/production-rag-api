@@ -41,3 +41,19 @@ def test_rerank_candidate_limit_and_final_cut():
     index = SearchIndex(corpus, np.ones((60, 1)))
     hits = index.search("nomatch", np.ones(1), Spy())
     assert [hit["id"] for hit in hits] == [19, 18, 17, 16, 15]
+
+
+def test_rerank_reserves_dense_candidates_unless_keywords_only():
+    class Spy:
+        def scores(self, question, passages):
+            assert len(set(passages)) == len(passages) == 20
+            return [float("cycle" in text) for text in passages]
+
+    texts = [f"cycle {i}" for i in range(3)] + [f"bike {i}" for i in range(24)]
+    corpus = [Passage(i, "a", "sample.pdf", i + 1, t) for i, t in enumerate(texts)]
+    index = SearchIndex(corpus, np.ones((len(texts), 1)))
+    # All three semantic neighbors are below twenty joint matches after fusion.
+    args = ("bike", np.ones(1), Spy())
+    assert all(h["id"] >= 3 for h in index.search(*args, mode="hybrid", k=20))
+    assert {h["id"] for h in index.search(*args, k=3)} == {0, 1, 2}
+    assert all(h["id"] >= 3 for h in index.search(*args, keyword_weight=1))

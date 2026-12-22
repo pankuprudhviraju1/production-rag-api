@@ -1,0 +1,20 @@
+services:
+  folio:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - library:/app/.data
+    environment:
+      - RAG_SEED_DEMO
+      - RAG_API_KEY
+      - RAG_ALLOWED_HOSTS
+      - RAG_RATE_LIMIT
+      - RAG_LLM_URL
+      - RAG_LLM_MODEL
+      - RAG_LLM_KEY
+      - RAG_INPUT_USD_PER_M
+      - RAG_OUTPUT_USD_PER_M
+
+volumes:
+  library:

@@ -1,0 +1,25 @@
+# Send only application inputs. Keep local data, models and credentials out.
+**
+!requirements.txt
+!rag/
+rag/*
+!rag/*.py
+!examples/
+examples/*
+!examples/Fieldwork Handbook.pdf
+!evaluation/
+evaluation/*
+!evaluation/results.json
+!web/
+web/*
+!web/package.json
+!web/package-lock.json
+!web/index.html
+!web/tsconfig*.json
+!web/vite.config.*
+!web/src/
+!web/src/**
+!web/public/
+!web/public/**
+**/.env*
+**/.DS_Store

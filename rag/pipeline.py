@@ -1,35 +1,23 @@
-"""Index text PDFs, retrieve related passages and quote grounded answers."""
+"""Index text PDFs, retrieve supporting passages and produce cited answers."""
 
 import hashlib
-import io
+import logging
+import threading
 from functools import lru_cache
 from pathlib import Path
-
-from pypdf import PdfReader
+from time import perf_counter
 
 from rag.download import MODELS
 from rag.encoder import Encoder
+from rag.generation import Generator
+from rag.pdf import extract
 from rag.reader import Reader
 from rag.reranker import Reranker
 from rag.search import Mode, SearchIndex
 from rag.store import Library
 
 UNKNOWN = "I don't know. I couldn't find enough evidence in the selected documents."
-
-
-def extract(pdf: bytes) -> list[str]:
-    try:
-        if not pdf.startswith(b"%PDF-"):
-            raise ValueError
-        reader = PdfReader(io.BytesIO(pdf))
-        if reader.is_encrypted:
-            raise ValueError
-        pages = [p.extract_text().strip() for p in reader.pages]
-    except Exception as exc:
-        raise ValueError("Upload a valid, unencrypted PDF.") from exc
-    if not any(pages):
-        raise ValueError("No selectable text found. Apply OCR to scanned PDFs first.")
-    return pages
+logger = logging.getLogger(__name__)
 
 
 class Pipeline:
@@ -38,7 +26,17 @@ class Pipeline:
         self.encoder = Encoder(MODELS / "encoder")
         self.reader = Reader(MODELS / "reader")
         self.reranker = Reranker(MODELS / "reranker")
+        self.generator = Generator()
         self._index = lru_cache(maxsize=4)(self._build_index)
+        self._query = lru_cache(maxsize=256)(lambda q: self.encoder.embed([q])[0])
+        self._lock = threading.Lock()
+        self.revision = 0
+
+    def _invalidate(self):
+        # Caller holds the same lock as snapshot creation.
+        self._index.cache_clear()
+        self._query.cache_clear()
+        self.revision += 1
 
     def index(self, filename: str, pdf: bytes):
         key = hashlib.sha256(pdf).hexdigest()
@@ -55,15 +53,22 @@ class Pipeline:
         ]
         if not chunks:
             raise ValueError("No indexable text found.")
+        if len(chunks) > 600:
+            raise ValueError("Too much text. Split this PDF into smaller files.")
         vectors = self.encoder.embed([text for _, text in chunks])
-        document = self.library.add(key, filename, len(pages), chunks, vectors)
-        self._index.cache_clear()
+        with self._lock:
+            if sum(d["chunks"] for d in self.library.documents()) + len(chunks) > 10000:
+                raise ValueError("Library limit reached. Remove some documents first.")
+            document = self.library.add(key, filename, len(pages), chunks, vectors)
+            self._invalidate()
         return document
 
     def delete(self, key):
-        removed = self.library.delete(key)
-        self._index.cache_clear()
-        return removed
+        with self._lock:
+            removed = self.library.delete(key)
+            if removed:
+                self._invalidate()
+            return removed
 
     def _build_index(self, document_id):
         return SearchIndex(*self.library.read(document_id))
@@ -76,14 +81,23 @@ class Pipeline:
         mode: Mode = "rerank",
         keyword_weight=0.5,
     ):
-        return self._index(document_id).search(
-            question,
-            self.encoder.embed([question])[0],
-            self.reranker,
-            mode,
-            k,
-            keyword_weight,
+        with self._lock:
+            index = self._index(document_id)
+        return index.search(
+            question, self._query(question), self.reranker, mode, k, keyword_weight
         )
+
+    def _read(self, question, evidence):
+        result = (
+            self.reader.answer(question, [p["text"] for p in evidence])
+            if evidence
+            else None
+        )
+        if not result:
+            return "", []
+        i, quote = result
+        answer = " ".join(quote.split())
+        return answer, [{**evidence[i], "quote": answer}]
 
     def ask(
         self,
@@ -93,26 +107,46 @@ class Pipeline:
         mode: Mode = "rerank",
         keyword_weight=0.5,
     ):
+        start = perf_counter()
         hits = self.retrieve(question, document_id, k, mode, keyword_weight)
+        retrieved = perf_counter()
         evidence = [
             hit
             for hit in hits
             if hit["score"] >= 0.24 or (hit["rerank"] is not None and hit["rerank"] > 0)
         ]
-        result = (
-            self.reader.answer(question, [p["text"] for p in evidence])
-            if evidence
-            else None
-        )
-        answer = UNKNOWN
-        citations = []
-        if result:
-            i, quote = result
-            answer = " ".join(quote.split())
-            citations.append({**evidence[i], "quote": answer})
+        usage = {
+            "engine": "MiniLM SQuAD2",
+            "cost_usd": 0,
+            "prompt": None,
+            "input_tokens": None,
+            "output_tokens": None,
+        }
+        fallback = False
+        if self.generator.url and evidence:
+            try:
+                answer, citations, usage = self.generator.generate(question, evidence)
+            except Exception as exc:
+                # Provider errors may contain keys, URLs or document text.
+                logger.warning(
+                    "Generation failed (%s), using local reader", type(exc).__name__
+                )
+                fallback = True
+                usage["cost_usd"] = None
+                answer, citations = self._read(question, evidence)
+        else:
+            answer, citations = self._read(question, evidence)
+        elapsed = perf_counter()
         return {
-            "answer": answer,
+            "answer": answer or UNKNOWN,
             "abstained": not citations,
             "citations": citations,
             "passages": hits,
+            "trace": {
+                **usage,
+                "fallback": fallback,
+                "mode": mode,
+                "retrieval_ms": round((retrieved - start) * 1000, 2),
+                "answer_ms": round((elapsed - retrieved) * 1000, 2),
+            },
         }

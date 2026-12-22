@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 990 300" fill="none" role="img" aria-labelledby="title">
+ <title id="title">A cabin above a winding river at sunrise</title>
+ <defs>
+  <linearGradient id="sun" x2="0" y2="1">
+   <stop stop-color="#ed7852"/><stop offset="1" stop-color="#ffb073"/>
+  </linearGradient>
+  <linearGradient id="dusk" x2=".1" y2="1">
+   <stop stop-color="#91afa0"/><stop offset="1" stop-color="#c4d1b3"/>
+  </linearGradient>
+  <pattern id="etch" width="7" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-42)">
+   <path d="M0 1h7" stroke="#f9edba" stroke-opacity=".56" stroke-width="1.3"/>
+  </pattern>
+  <pattern id="shade" width="3" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+   <path d="M0 0v4" stroke="#183d38" stroke-opacity=".48" stroke-width="2"/>
+  </pattern>
+  <filter id="paper" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+   <feTurbulence baseFrequency=".66" numOctaves="3" seed="57" stitchTiles="stitch" result="grain"/>
+   <feColorMatrix in="grain" type="saturate" values="0"/>
+   <feComposite in2="SourceGraphic" operator="in"/>
+   <feComposite in2="SourceGraphic" operator="arithmetic" k1=".21" k2=".15" k3=".89" k4="-.074"/>
+  </filter>
+  <path id="fir" d="M-1 1v-13l-8 3 2-4-12 4 7-9-6 1 10-9-11 4 8-9-4 1 8-8-9 3 10-12-7 3 8-10-6 2 7-10-5 2 6-10-4 3 5-11-3 1 4-18 3 16-1-2 5 12-4-2 6 12-4-2 7 11-8-3 9 13-7-4 10 13-11-5 11 13-5-1 7 8-11-5 9 12-6-2 7 9-13-5 1 3-6-3V1Z"/>
+  <path id="pine" d="M-2 0v-17l-9 5 1-4-12 2 5-5-9 3q8-5 15-16l-11 5 3-5-6 2 13-12-9 3 8-10-4 1 10-10-8 4 1-4-4 2 13-14-7 2 7-12-4 1q6-7 9-25l4 20 4 5-5-1 10 13-6-2 12 15-9-5 6 10-4-1 10 12-10-4 13 15-7-1 5 5-13-6 7 10 8 7-8-2 3 4-12-4 1 3-9-5V0Z"/>
+  <g id="grove">
+   <use href="#fir" transform="scale(.39 .32)"/>
+   <use href="#pine" transform="translate(11 -3) scale(.28 .44)"/>
+   <use href="#fir" transform="translate(21 1) scale(.24 .33)"/>
+   <use href="#fir" transform="translate(31 1) scale(.4 .55)"/>
+   <use href="#pine" transform="translate(43) scale(.33 .33)"/>
+   <use href="#fir" transform="translate(50 2) scale(.31 .4)"/>
+   <use href="#pine" transform="translate(63) scale(.38 .27)"/>
+  </g>
+  <g id="wood">
+   <use href="#grove"/><use href="#grove" transform="translate(120) scale(-.88 .7)"/>
+   <use href="#grove" transform="translate(122) scale(1 .9)"/>
+   <use href="#grove" transform="translate(222) scale(-.55 .65)"/>
+  </g>
+  <path id="bird" d="M0 3q8-6 16 2Q21-2 31 1 20 3 17 9Q8 2 0 3Z" fill="#214a43"/>
+ </defs>
+ <g filter="url(#paper)">
+  <circle cx="525" cy="79" r="62" fill="url(#sun)"/>
+  <path d="M357 87q21-5 61-4l7-5 34-2q8-10 21-4 3 1 6 7l35 5-28 3zm196-24 39-6 15-2 12 4 51 4-72 1z" fill="#fdf8eb"/>
+  <path d="M478 52h31m-64 41h45m38-24h79M572 41h28" stroke="#fdf8eb" stroke-width="2"/>
+  <use href="#bird" transform="translate(365 55) rotate(-9)"/>
+  <use href="#bird" transform="translate(406 39) scale(.7) rotate(11)"/>
+  <use href="#bird" transform="translate(424 60) scale(.5) rotate(-6)"/>
+  <!-- Distant ridges -->
+  <path fill="#d6dcc3" d="M225 139 300 107q31-25 71-8l52 22 34-12q26-15 48-6l21 5q18-1 33-7l58-23 15-1 34 14 51 22 52 28-72 49-411 3Z"/>
+  <path fill="url(#dusk)" d="M93 191q30-25 74-34l62-16 52-29 21-9q22-9 38-5l10 4 14-1 35 14 26 2 64 27 35-8 33 6 49-22 61-10 98 54-61 36-571 9Z"/>
+  <path fill="url(#etch)" d="M199 155q74-28 103-52 22-9 38-5l10 4-19 3-34 16 3-6-21 18-34 16-5-3Z"/>
+  <path fill="#72998d" d="M443 177q32-17 91-34l52-20 17-1 21-6 39-19 17-3 27-15 14 1q39 12 76 44l21 16 57 18-29 36-83 14-275-11Z"/>
+  <path fill="#9eb597" d="M526 150q45-18 60-27l17-1 21-6 39-19 17-3 27-15 14 1-40 23-4 8-18 3-35 16-11-1-27 13Z"/>
+  <path fill="url(#etch)" d="m579 130 45-14 39-19 17-3 27-15 14 1 12 5-42 22-6 7-27 4-17 7 4-5-34 13Z"/>
+  <path fill="#5c8574" d="M45 209q28-12 60-21l68-27 39-23 49-12 16 1q66 5 114 33l21 1 40 7 36 16-49 23-338 14Z"/>
+  <path fill="#47786c" d="M494 189q45-22 80-25l42-8q50-22 83-21l39-5q26-5 56 2l30 15 51 18 42 33-62 34-302-12Z"/>
+  <g fill="#527f70">
+   <use href="#wood" transform="translate(317 148) rotate(17) scale(.4 .32)"/>
+   <use href="#wood" transform="translate(389 169) rotate(7) scale(.45 .29)"/>
+   <use href="#wood" transform="translate(461 180) rotate(-12) scale(.65 .25)"/>
+   <use href="#wood" transform="translate(548 168) rotate(-11) scale(.7 .43)"/>
+  </g>
+  <g fill="#3a6a5e">
+   <use href="#wood" transform="translate(536 181) rotate(-9) scale(.8 .4)"/>
+   <use href="#wood" transform="translate(656 169) rotate(-10) scale(.72 .63)"/>
+  </g>
+  <!-- River plain -->
+  <path fill="#b9c386" d="M139 206q52-28 130-33t140 1l70 6 35-3 42 2 143-12 88 10 47 44-166 35-91 6-61-5-205 2Z"/>
+  <path fill="#8ba971" d="M166 206q120-43 255-19c-23 4-42 3-68 10l79 3q-76 4-148 36Zm415-12q83-16 181-32l38 37-39 39-176 20-73-5 90-28 52-5-88-2q48-16 111-20Z"/>
+  <path fill="url(#etch)" d="M167 205c87-36 162-38 242-24q-132 10-168 40Zm368 22q65-22 196-31l-54 22Z"/>
+  <path fill="#fbf4dc" d="M455 179q104-3 118 4c22 10-148 9-140 17 8 7 207 2 198 22-7 16-136 25-157 56l-49-7-48 1-64-10c59-28 267-31 267-42 0-10-172-2-179-19-6-15 166-12 161-17-3-3-56-4-107-5Z"/>
+  <path fill="#b0cbb7" d="M554 185q-88 5-124 11 33-8 124-11Zm-104 23c21 1 129 3 138 10-12-5-114-6-138-10Zm91 25q-81 10-114 21 15-10 114-21Zm22 1q-93 23-95 37l-25 1q4-15 120-38Z"/>
+  <path d="M534 221h31m-54 18h34m-104 9h40m13-33h-17m-46-18h40m-86 60h18m28 5h39m88-34h30" stroke="#dfaa6e" stroke-width="1.5"/>
+  <!-- Cabin in the pines -->
+  <g fill="#346551">
+   <use href="#grove" transform="translate(266 184) scale(1 .8)"/>
+   <use href="#fir" transform="translate(308 181) scale(.6 .82)"/>
+   <use href="#fir" transform="translate(321 175) scale(.43 .59)"/>
+   <use href="#fir" transform="translate(379 180) scale(.4 .48)"/>
+  </g>
+  <path stroke="#f8f2df" stroke-width="3.5" stroke-linecap="round" d="M358 149c-1-15-22-9-21-27s-25-9-22-26"/>
+  <path fill="#294e42" d="m321 158 14-17h19v-8h7v8h8l14 17h-6v21h-50v-21Z"/>
+  <path fill="#f9e7bb" d="m328 157 9-13 11 14v21h-20Z"/>
+  <path fill="#cc6544" d="m337 142 31 1 13 14h-31Z"/>
+  <path fill="#22483e" d="M334 179v-13h6v13zm0-20v-5h5v5Z"/>
+  <path stroke="#ffc775" stroke-width="6" d="M358 163v7m10-7v7"/>
+  <path fill="#678e60" d="m288 182 32-4 85 1-63 3 61 4-107 3Z"/>
+  <!-- Foreground woods and rocks -->
+  <g fill="#325e4f">
+   <use href="#wood" transform="translate(59 212) rotate(-9) scale(1.05 1)"/>
+   <use href="#wood" transform="translate(185 187) rotate(10) scale(.71 1.1)"/>
+   <use href="#wood" transform="translate(697 197) rotate(-2) scale(.92 1.02)"/>
+   <path d="M40 212q111-33 173-34 87-1 171 61l-119 12-102-12-133-24Zm537 30 69-34 68-12q94-48 224 4l22 7-46 7-26 10-126 13-38 8-80 6Z"/>
+  </g>
+  <g fill="#1f4a40">
+   <use href="#fir" transform="translate(169 225) scale(1.12 1.42)"/>
+   <use href="#fir" transform="translate(143 225) scale(.84 1.09)"/>
+   <use href="#pine" transform="translate(207 227) scale(.97 1.23)"/>
+   <use href="#fir" transform="translate(227 228) scale(.81 1)"/>
+   <use href="#grove" transform="translate(221 226) scale(1.25 1.23)"/>
+   <use href="#pine" transform="translate(114 212) scale(.69 .83)"/>
+   <use href="#fir" transform="translate(760 221) scale(.76 1.28)"/>
+   <use href="#fir" transform="translate(784 221) scale(1 1.01)"/>
+   <use href="#pine" transform="translate(812 215) scale(1.13 1.54)"/>
+   <use href="#fir" transform="translate(839 216) scale(.77 1.18)"/>
+   <use href="#pine" transform="translate(864 217) scale(.72 .88)"/>
+   <use href="#wood" transform="translate(642 234) rotate(-7) scale(.64 .95)"/>
+   <path d="m61 217 44-18 73-4 99 15 64 16 39 21 34 8-36 7-47 2-80-10 25-2-87-8 11-3-68-5 7-4-36-7Zm419 63q28-40 139-49l58-14 95-22 67 1 75 17-64 8 23 3-94 9 15 3-59 6 12 4-76 6 27 1-56 9-76 3 16 4-42 3-22 6Z"/>
+  </g>
+  <g fill="#173c36">
+   <use href="#fir" transform="translate(261 247) scale(.88 1.05)"/>
+   <use href="#pine" transform="translate(296 244) scale(.76 .91)"/>
+   <use href="#grove" transform="translate(312 253) scale(.91 .83)"/>
+   <use href="#fir" transform="translate(661 242) scale(.84 1.1)"/>
+   <use href="#fir" transform="translate(631 249) scale(.66 .94)"/>
+   <use href="#grove" transform="translate(551 262) rotate(-6) scale(1.15 1.09)"/>
+   <path d="m182 232 75-5 96 17 57 16-27 6 13 2-49 1-49-6-9-4-48-6 6-5zm264 46q77-18 142-30l105-26 47 3-23 8 36 1-126 23 9 4-88 8-35 9Z"/>
+  </g>
+  <path fill="url(#shade)" d="m19 218 127-7 103 19-119-7Zm698 15 102-32 68 9-82 11Zm-481 18 66-7 56 15 15 13-93-10Z"/>
+  <path stroke="#789d6a" stroke-width="2" d="m320 257-14-7m25 9-6-11m-1 9-10-14m-52-14-16-5m24 9-21 1m10 7-40-6m353 25 12-8m-7 10 20-7m-50 8 23-12m69-9 20-12m7 5 31-6m88-17 24-9m-15 10 26-5"/>
+ </g>
+</svg>

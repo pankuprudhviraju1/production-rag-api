@@ -1,56 +1,116 @@
-# Hybrid search and reranking · v2
+# Folio · Production RAG API
 
-Ask a question about a text PDF and get a sentence from the source, with the original filename, page number and surrounding passages. The reader can decline a question. All three models run locally on CPU.
+Upload a PDF, ask a question and open the cited passage to check the answer. Folio runs three small language models on CPU. The default setup works without an API key, GPU or external database.
 
-## Run with Python 3.13
+![Folio workspace with the sample handbook, search controls and suggested questions](docs/workspace.png)
+
+[See a citation](docs/citation.png) · [View analytics](docs/analytics.png) · [Read the benchmark](evaluation/README.md)
+
+## Try it
+
+```sh
+git clone https://github.com/pankuprudhviraju1/production-rag-api.git
+cd production-rag-api
+docker compose up --build
+```
+
+Open [Folio](http://127.0.0.1:8000) or [the interactive API](http://127.0.0.1:8000/docs). The first build downloads dependencies and about 180 MB of checksum-verified model files. The container runs as a non-root user and keeps the SQLite library in a named volume.
+
+A new library includes a [fictional studio handbook](examples/Fieldwork%20Handbook.pdf). Ask **“What is the daily meal allowance for travel?”** and open the citation to check the $65 allowance on page 2. Ask **“Does Fieldwork offer pet insurance?”** to see an abstention. Upload your own text PDF or explore [more examples](examples/README.md).
+
+## Three stages in one repository
+
+| Version | What changed |
+| --- | --- |
+| [v1](https://github.com/pankuprudhviraju1/production-rag-api/tree/v1) | Page-aware PDF extraction, overlapping chunks, MiniLM embeddings, cosine search and a local extractive reader with citations |
+| [v2](https://github.com/pankuprudhviraju1/production-rag-api/tree/v2) | BM25, weighted reciprocal rank fusion, cross-encoder reranking and an endpoint for comparing retrieval methods |
+| [v3](https://github.com/pankuprudhviraju1/production-rag-api/tree/v3) | Evaluation, bounded PDF parsing, authenticated API option, streaming, caching, feedback, metrics, optional generative answers, React and Docker |
+
+Use `git switch --detach v1` or `git switch --detach v2` to try the earlier APIs with their own instructions. Return with `git switch main`. Use a fresh library for each version.
+
+## What reranking changed
+
+On a development set of 60 questions and 90 passages, the correct passage appeared in the first five results **59 times with reranking** and 57 times with vector search. Reranking added about 45 ms to p95 retrieval time on the test Mac.
+
+| Method | Hits | Recall@5 | MRR@5 | Retrieval p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Vector | 57/60 | 95.00% | 0.7192 | 1.449 ms |
+| Hybrid | 56/60 | 93.33% | 0.6203 | 1.457 ms |
+| Hybrid + rerank | 59/60 | 98.33% | 0.7325 | 46.575 ms |
+
+BM25 helped with identifiers like `LAB-0081` but sometimes displaced paraphrases. Reserving three vector matches in the reranking pool helped retain those passages. These synthetic examples guided tuning. They measure regression on this collection and do not establish accuracy on new PDFs. The separate end-to-end check passed seven questions with expected answers and page citations plus three questions requiring abstention.
+
+[Method and trade-offs](evaluation/README.md) · [Labeled examples](evaluation/corpus.tsv) · [Per-query ranks and PDF checks](evaluation/results.json)
+
+## How a question travels through Folio
+
+1. **Index.** A separate Python process extracts text with pypdf and keeps physical page numbers. Split each page into 224 WordPiece tokens with 40 tokens of overlap. MiniLM produces normalized 384-dimensional embeddings. SQLite stores filenames, extracted passages and vectors. Matching file contents reuse the original record.
+2. **Retrieve.** Search all documents or one file. Vector search uses exact cosine similarity. Hybrid search merges up to 50 vector and 50 BM25 candidates. Each list contributes its weight divided by `60 + rank` with ranks starting at one. The default keyword weight is 0.5.
+3. **Rerank.** Keep the best three semantic candidates, fill the remaining slots from the fused ranking, and score up to 20 question-passage pairs with an MS MARCO cross-encoder. Return five by default.
+4. **Answer.** Passages need cosine similarity of at least 0.24 or a positive reranker logit. A SQuAD2 reader compares answer spans against its no-answer score. It quotes the sentence containing the strongest supported span or declines the question. The UI links the quote to the filename and page, highlights the text and shows all retrieved passages and scores.
+5. **Observe.** A request trace records timings, retrieval mode, cache state and model usage. Analytics separates live process metrics from the saved benchmark. The answer cache holds 128 entries for five minutes. A separate cache holds 256 query embeddings. Document changes invalidate cached results.
+
+## Run from source
+
+Use Python 3.13 on macOS or Linux, and Node.js 22.18+ with npm. From the repository root run the following commands.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python -m rag.download
+npm ci --prefix web
+npm run build --prefix web
+python -m uvicorn rag.api:app --host 127.0.0.1 --port 8000
+```
+
+For frontend development, run `npm run dev --prefix web` in a second terminal. Vite proxies API requests to port 8000.
+
+### Verify changes
+
+```sh
 python -m pytest -q
-uvicorn rag.api:app --port 8000
+python -m evaluation.run --check --output /tmp/folio-results.json
+cd web
+npx playwright install chromium
+npm test
 ```
 
-Open [the interactive API](http://127.0.0.1:8000/docs) or run these commands from another terminal in the repository.
+The evaluation runs against a temporary database with remote generation disabled. Omit `--output` to update the report shown in Analytics. Browser tests use a separate database and start an API on port 8163.
+
+## API
 
 ```sh
-curl -F 'file=@examples/Fieldwork Handbook.pdf' http://127.0.0.1:8000/api/documents
-curl http://127.0.0.1:8000/api/ask -H 'Content-Type: application/json' \
-  -d '{"question":"What is the daily meal allowance for travel?"}'
+base=http://127.0.0.1:8000
+curl "$base/api/documents" -F 'file=@examples/Fieldwork Handbook.pdf'
+curl "$base/api/ask" -H 'Content-Type: application/json' \
+  -d '{"question":"What is the daily meal allowance for travel?","mode":"rerank","k":5}'
+curl -N "$base/api/ask/stream" -H 'Content-Type: application/json' \
+  -d '{"question":"How many paid vacation days do I get?"}'
 ```
 
-Expect “The daily meal allowance for travel is $65 per person, including taxes and tips.” on page 2. Try [the other examples](examples/README.md), including a question with no evidence.
-
-## How it works
-
-1. Extract selectable text per page with pypdf. Split at 224 WordPiece tokens with 40 tokens of overlap so each window fits the encoder and retains one page number.
-2. Mean-pool and normalize MiniLM vectors. Store the chunks and 384-dimensional vectors in SQLite under `.data/`. Identical uploads reuse the original record. Original PDF bytes are discarded.
-3. Retrieve candidates by cosine similarity and BM25, fuse the two rankings and rerank with a cross-encoder. Send up to five passages above the similarity floor to a SQuAD2 reader. It selects the strongest span over the null answer, then returns the surrounding sentence with whitespace normalized. Low evidence yields an abstention.
-4. Set `document_id` in the question to scope search. List and delete indexed files via `/api/documents` and `/api/documents/{id}`.
-
-This stage is for local use with trusted English PDFs. There is no OCR. A relevant passage can still lead to the wrong answer, so check the cited context.
-
-## Compare retrieval strategies
-
-Use `POST /api/search` for passage rankings alone. Both `/api/search` and `/api/ask` accept the same options. The response retains `score` for cosine similarity and exposes the BM25 score, fused score and reranker logit where applicable. These numbers are on different scales.
-
-| Mode | Ranking |
+| Path | Behavior |
 | --- | --- |
-| `vector` | v1 baseline, exact cosine over normalized embeddings |
-| `hybrid` | Top 50 vector and top 50 matching BM25 passages combined by weighted reciprocal rank fusion |
-| `rerank` (default) | Score the top 20 fused candidates jointly with the question using an MS MARCO cross-encoder, then return the best `k` |
+| `GET /health` | Check that the service started and can read its database |
+| `GET /api/documents`, `POST /api/documents` | List documents or upload a multipart `file` |
+| `DELETE /api/documents/{id}` | Remove a document and its indexed passages |
+| `POST /api/search` | Compare `vector`, `hybrid` and `rerank` results. The `score` field is cosine similarity in every mode. |
+| `POST /api/ask`, `POST /api/ask/stream` | Return a cited answer as JSON or server-sent events. The stream sends status immediately, then verified answer text in deltas and a final result or error. |
+| `POST /api/feedback` | Send the answer trace `id` and a boolean `helpful` |
+| `GET /api/metrics` | Inspect latency, estimated model API cost, cache hits, abstentions, errors, feedback and evaluation results |
 
-```sh
-curl http://127.0.0.1:8000/api/search -H 'Content-Type: application/json' \
-  -d '{"question":"Which travel form is TRV-08?","mode":"hybrid","keyword_weight":0.6,"k":3}'
-```
+Search and ask accept `question`, optional `document_id`, `mode`, `k` from 1 to 10 and `keyword_weight` strictly between 0 and 1. Questions are independent. Chat history stays in browser memory until reload.
 
-BM25 preserves identifiers like TRV-08 alongside their components. Each ranking contributes its weight divided by 60 plus the one-based rank, with no contribution from missing passages. The keyword weight defaults to 0.5 and the vector weight is its complement. The memory index rebuilds after writes. Run one API process per library.
+## Configuration and deployment boundaries
+
+See [the environment example](.env.example). Docker Compose reads `.env`. For native runs export variables before starting the API.
+
+- **Single shared library.** Run one API worker. Compose binds to loopback. Everyone with access can read and delete all indexed documents. Before exposing it beyond localhost, set `RAG_API_KEY`, restrict `RAG_ALLOWED_HOSTS`, and use a trusted HTTPS reverse proxy with request limits. The UI accepts the key in memory. API clients send `X-API-Key`. Multi-tenant access control and distributed caches are outside this demo.
+- **Local data.** The app retains extracted text and embeddings in `.data/` and discards the original file after ingestion. Protect the volume accordingly. Set `RAG_SEED_DEMO=0` before first startup to skip the example. Process-local metrics and feedback cover the last 500 completed questions and reset on restart.
+- **Limits.** English PDFs with selectable text, up to 10 MiB, 100 pages and 600 chunks per upload. The library accepts 10,000 chunks. Image scans need OCR first. The parser has a 10-second timeout. API limits default to 60 requests per minute per client address, three simultaneous model jobs and one upload. POST requests require Content-Length.
+- **Optional synthesis.** Set both `RAG_LLM_URL` (the full chat-completions URL) and `RAG_LLM_MODEL` for an OpenAI-compatible JSON endpoint. Set `RAG_LLM_KEY` if required. This sends the question and eligible source text to that endpoint. The server checks each returned quote against its passage and falls back to the local reader on invalid output or service failure. A matching quote cannot guarantee that every generated claim is correct. Review the cited page.
+- **Cost.** Set `RAG_INPUT_USD_PER_M` and `RAG_OUTPUT_USD_PER_M` to the provider rates per million tokens. Unknown cost displays as a dash. Local answers incur zero model API charges. The estimate excludes compute and hosting.
 
 ## Model credits
 
-The download command verifies SHA-256 digests against pinned revisions. Weights are downloaded separately. [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) provides embeddings. [deepset MiniLM SQuAD2](https://huggingface.co/deepset/minilm-uncased-squad2) (CC BY 4.0, [ONNX conversion by lquint](https://huggingface.co/lquint/minilm-uncased-squad2-onnx)) provides answer spans. No model weights have been modified here.
-
-[MS MARCO MiniLM L6 v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L-6-v2) provides pairwise relevance scores.
+The [download script](rag/download.py) fetches pinned ONNX revisions and verifies their SHA-256 digests. Weights are excluded from Git. Embeddings use [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2). Reranking uses [MS MARCO MiniLM L6 v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L-6-v2). The local reader uses [deepset MiniLM SQuAD2](https://huggingface.co/deepset/minilm-uncased-squad2) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) via [lquint’s ONNX conversion](https://huggingface.co/lquint/minilm-uncased-squad2-onnx). This repository uses those weights unchanged.

@@ -1,0 +1,606 @@
+{
+  "queries": 60,
+  "passages": 90,
+  "corpus_sha256": "204c364f7305105149fdcd6689bd218bd5e97b06486702f88987b31e5452c474",
+  "platform": "Darwin arm64",
+  "modes": {
+    "vector": {
+      "recall_at_5": 0.95,
+      "mrr_at_5": 0.7192,
+      "p95_ms": 1.449
+    },
+    "hybrid": {
+      "recall_at_5": 0.9333,
+      "mrr_at_5": 0.6203,
+      "p95_ms": 1.457
+    },
+    "rerank": {
+      "recall_at_5": 0.9833,
+      "mrr_at_5": 0.7325,
+      "p95_ms": 46.575
+    }
+  },
+  "ranks": [
+    {
+      "category": "code",
+      "question": "What is the warranty period for PR-810?",
+      "page": 1,
+      "vector": 2,
+      "hybrid": 2,
+      "rerank": 2
+    },
+    {
+      "category": "code",
+      "question": "How long is PR-801 covered?",
+      "page": 2,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "code",
+      "question": "Is the battery included with LN-64R?",
+      "page": 3,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 2
+    },
+    {
+      "category": "code",
+      "question": "What comes in the LN-64B box?",
+      "page": 4,
+      "vector": 2,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "code",
+      "question": "Which paper does type ZX-209 accept?",
+      "page": 5,
+      "vector": 2,
+      "hybrid": 2,
+      "rerank": 2
+    },
+    {
+      "category": "code",
+      "question": "What roll size should I order for ZX-290?",
+      "page": 6,
+      "vector": 3,
+      "hybrid": 1,
+      "rerank": 3
+    },
+    {
+      "category": "code",
+      "question": "How do I clear fault E-4007?",
+      "page": 7,
+      "vector": 2,
+      "hybrid": 2,
+      "rerank": 2
+    },
+    {
+      "category": "code",
+      "question": "What does E-4070 mean?",
+      "page": 8,
+      "vector": 5,
+      "hybrid": 3,
+      "rerank": 1
+    },
+    {
+      "category": "code",
+      "question": "Where can I get a copy of HR-017?",
+      "page": 9,
+      "vector": 2,
+      "hybrid": 2,
+      "rerank": 1
+    },
+    {
+      "category": "code",
+      "question": "Who signs HR-071?",
+      "page": 10,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "code",
+      "question": "What is the weight limit for rack SX-040A?",
+      "page": 11,
+      "vector": 3,
+      "hybrid": 3,
+      "rerank": 3
+    },
+    {
+      "category": "code",
+      "question": "How much can rack SX-040B hold?",
+      "page": 12,
+      "vector": 2,
+      "hybrid": 2,
+      "rerank": 2
+    },
+    {
+      "category": "code",
+      "question": "Which cable is compatible with CAM-170-D?",
+      "page": 13,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "code",
+      "question": "Can I charge CAM-107-D over USB?",
+      "page": 14,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "code",
+      "question": "What is the lead time for AX-3109?",
+      "page": 15,
+      "vector": 2,
+      "hybrid": 2,
+      "rerank": 2
+    },
+    {
+      "category": "code",
+      "question": "When will an order for AX-3190 ship?",
+      "page": 16,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "code",
+      "question": "Where is asset LAB-0081 stored?",
+      "page": 17,
+      "vector": null,
+      "hybrid": 2,
+      "rerank": 1
+    },
+    {
+      "category": "code",
+      "question": "When was LAB-0018 calibrated?",
+      "page": 18,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "code",
+      "question": "Which channel does RS-12X listen on?",
+      "page": 19,
+      "vector": 2,
+      "hybrid": 2,
+      "rerank": 2
+    },
+    {
+      "category": "code",
+      "question": "What frequency band does RS-21X use?",
+      "page": 20,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "name",
+      "question": "Who looks after the Juniper account?",
+      "page": 21,
+      "vector": 1,
+      "hybrid": 2,
+      "rerank": 2
+    },
+    {
+      "category": "name",
+      "question": "What does Nia Corbin review before release?",
+      "page": 22,
+      "vector": 2,
+      "hybrid": 2,
+      "rerank": 2
+    },
+    {
+      "category": "name",
+      "question": "Which project is Adrian Vale leading?",
+      "page": 23,
+      "vector": 2,
+      "hybrid": 2,
+      "rerank": 1
+    },
+    {
+      "category": "name",
+      "question": "When is Imani Reed available for mentoring?",
+      "page": 24,
+      "vector": 2,
+      "hybrid": 2,
+      "rerank": 2
+    },
+    {
+      "category": "name",
+      "question": "How do I reach Tomas Lin after hours?",
+      "page": 25,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "name",
+      "question": "Where does the Harbor team meet?",
+      "page": 26,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 2
+    },
+    {
+      "category": "name",
+      "question": "Who manages bookings for the Cedar room?",
+      "page": 27,
+      "vector": 2,
+      "hybrid": 2,
+      "rerank": 2
+    },
+    {
+      "category": "name",
+      "question": "Who should approve a quote for Seabird?",
+      "page": 28,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "name",
+      "question": "Which language does the Aurora group translate into?",
+      "page": 29,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "name",
+      "question": "When will the Copperline exhibit open?",
+      "page": 30,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "name",
+      "question": "What does Zara Penn teach?",
+      "page": 31,
+      "vector": 2,
+      "hybrid": 2,
+      "rerank": 2
+    },
+    {
+      "category": "name",
+      "question": "Where does Atlas keep its design files?",
+      "page": 32,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "name",
+      "question": "Which supplier prints material for Foxglove?",
+      "page": 33,
+      "vector": 2,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "name",
+      "question": "Who is taking over from Lila Morse?",
+      "page": 34,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "name",
+      "question": "How many people can attend the Birch workshop?",
+      "page": 35,
+      "vector": 2,
+      "hybrid": 1,
+      "rerank": 2
+    },
+    {
+      "category": "name",
+      "question": "What day is delivery to the Indigo site?",
+      "page": 36,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "name",
+      "question": "Where can I pick up a pass for Orchard Hall?",
+      "page": 37,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "name",
+      "question": "Who handles refunds at Bluebrook?",
+      "page": 38,
+      "vector": 2,
+      "hybrid": 2,
+      "rerank": 1
+    },
+    {
+      "category": "name",
+      "question": "Which branch is led by Eli Nadir?",
+      "page": 39,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "name",
+      "question": "When does Sora Wu need the draft?",
+      "page": 40,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "paraphrase",
+      "question": "How can I get into the building if I left my badge at home?",
+      "page": 41,
+      "vector": 5,
+      "hybrid": null,
+      "rerank": 4
+    },
+    {
+      "category": "paraphrase",
+      "question": "Can I take my dog to the office?",
+      "page": 42,
+      "vector": 1,
+      "hybrid": 5,
+      "rerank": 1
+    },
+    {
+      "category": "paraphrase",
+      "question": "Do unused days off vanish in January?",
+      "page": 43,
+      "vector": 1,
+      "hybrid": 2,
+      "rerank": 3
+    },
+    {
+      "category": "paraphrase",
+      "question": "What if I need to cancel a class at the last minute?",
+      "page": 44,
+      "vector": 3,
+      "hybrid": 4,
+      "rerank": 3
+    },
+    {
+      "category": "paraphrase",
+      "question": "Will the company pay for a taxi if I work late?",
+      "page": 45,
+      "vector": 2,
+      "hybrid": 3,
+      "rerank": null
+    },
+    {
+      "category": "paraphrase",
+      "question": "Where should I put a dead laptop battery?",
+      "page": 46,
+      "vector": 1,
+      "hybrid": 5,
+      "rerank": 5
+    },
+    {
+      "category": "paraphrase",
+      "question": "How can a client send us a file too big for email?",
+      "page": 47,
+      "vector": 1,
+      "hybrid": 4,
+      "rerank": 2
+    },
+    {
+      "category": "paraphrase",
+      "question": "When should I expect the money back for a work trip?",
+      "page": 48,
+      "vector": 1,
+      "hybrid": 3,
+      "rerank": 3
+    },
+    {
+      "category": "paraphrase",
+      "question": "Can a coworker collect my parcel?",
+      "page": 49,
+      "vector": 1,
+      "hybrid": 2,
+      "rerank": 1
+    },
+    {
+      "category": "paraphrase",
+      "question": "Who can reset my password if I am locked out?",
+      "page": 50,
+      "vector": 1,
+      "hybrid": 1,
+      "rerank": 1
+    },
+    {
+      "category": "paraphrase",
+      "question": "How quickly do I have to return borrowed gear?",
+      "page": 51,
+      "vector": 1,
+      "hybrid": 2,
+      "rerank": 1
+    },
+    {
+      "category": "paraphrase",
+      "question": "Where can I find somewhere quiet to make a call?",
+      "page": 52,
+      "vector": 1,
+      "hybrid": 2,
+      "rerank": 1
+    },
+    {
+      "category": "paraphrase",
+      "question": "Can I bring a bicycle inside?",
+      "page": 53,
+      "vector": 1,
+      "hybrid": 3,
+      "rerank": 1
+    },
+    {
+      "category": "paraphrase",
+      "question": "What should we do if a guest needs step-free access?",
+      "page": 54,
+      "vector": null,
+      "hybrid": null,
+      "rerank": 2
+    },
+    {
+      "category": "paraphrase",
+      "question": "Where do we gather when the fire alarm goes off?",
+      "page": 55,
+      "vector": 4,
+      "hybrid": null,
+      "rerank": 2
+    },
+    {
+      "category": "paraphrase",
+      "question": "How much notice should I give before quitting?",
+      "page": 56,
+      "vector": 1,
+      "hybrid": 2,
+      "rerank": 1
+    },
+    {
+      "category": "paraphrase",
+      "question": "What happens to my reservation if I am running late?",
+      "page": 57,
+      "vector": null,
+      "hybrid": null,
+      "rerank": 3
+    },
+    {
+      "category": "paraphrase",
+      "question": "Can freelancers use the staff cafeteria?",
+      "page": 58,
+      "vector": 1,
+      "hybrid": 5,
+      "rerank": 1
+    },
+    {
+      "category": "paraphrase",
+      "question": "How long do you keep footage from the lobby cameras?",
+      "page": 59,
+      "vector": 2,
+      "hybrid": 4,
+      "rerank": 2
+    },
+    {
+      "category": "paraphrase",
+      "question": "Can we record people during a research interview?",
+      "page": 60,
+      "vector": 2,
+      "hybrid": 5,
+      "rerank": 2
+    }
+  ],
+  "qa": {
+    "passed": 10,
+    "total": 10,
+    "pass_rate": 1.0,
+    "cases": [
+      {
+        "question": "Which days do we work in the studio?",
+        "expected_page": 1,
+        "expected_phrase": "Tuesday and Thursday",
+        "answer": "We work in the studio on Tuesday and Thursday.",
+        "cited_pages": [
+          1
+        ],
+        "passed": true
+      },
+      {
+        "question": "What are the studio's core hours?",
+        "expected_page": 1,
+        "expected_phrase": "10 a.m. to 3 p.m. Pacific time",
+        "answer": "Our core hours are 10 a.m. to 3 p.m. Pacific time, Monday through Thursday.",
+        "cited_pages": [
+          1
+        ],
+        "passed": true
+      },
+      {
+        "question": "What is the daily meal allowance for travel?",
+        "expected_page": 2,
+        "expected_phrase": "$65 per person",
+        "answer": "The daily meal allowance for travel is $65 per person, including taxes and tips.",
+        "cited_pages": [
+          2
+        ],
+        "passed": true
+      },
+      {
+        "question": "What is the hotel limit per night?",
+        "expected_page": 2,
+        "expected_phrase": "$210",
+        "answer": "The hotel limit is $210 per night before local taxes.",
+        "cited_pages": [
+          2
+        ],
+        "passed": true
+      },
+      {
+        "question": "How much can I spend on home office equipment?",
+        "expected_page": 3,
+        "expected_phrase": "$600",
+        "answer": "You can spend up to $600 on home office equipment each calendar year.",
+        "cited_pages": [
+          3
+        ],
+        "passed": true
+      },
+      {
+        "question": "How many paid vacation days do I get?",
+        "expected_page": 4,
+        "expected_phrase": "22 paid vacation days",
+        "answer": "Full-time employees get 22 paid vacation days per year.",
+        "cited_pages": [
+          4
+        ],
+        "passed": true
+      },
+      {
+        "question": "How many unused vacation days carry over to the next year?",
+        "expected_page": 4,
+        "expected_phrase": "five",
+        "answer": "Up to five unused vacation days carry over to the next year.",
+        "cited_pages": [
+          4
+        ],
+        "passed": true
+      },
+      {
+        "question": "Does Fieldwork offer pet insurance?",
+        "expected_page": null,
+        "expected_phrase": null,
+        "answer": "I don't know. I couldn't find enough evidence in the selected documents.",
+        "cited_pages": [],
+        "passed": true
+      },
+      {
+        "question": "What is the annual membership price for the gym?",
+        "expected_page": null,
+        "expected_phrase": null,
+        "answer": "I don't know. I couldn't find enough evidence in the selected documents.",
+        "cited_pages": [],
+        "passed": true
+      },
+      {
+        "question": "Where is the nearest airport?",
+        "expected_page": null,
+        "expected_phrase": null,
+        "answer": "I don't know. I couldn't find enough evidence in the selected documents.",
+        "cited_pages": [],
+        "passed": true
+      }
+    ]
+  }
+}

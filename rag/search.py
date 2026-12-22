@@ -12,6 +12,7 @@ from rag.store import Passage
 Mode = Literal["vector", "hybrid", "rerank"]
 DEPTH = 50
 RERANK_COUNT = 20
+DENSE_RESERVE = 3
 
 
 class SearchIndex:
@@ -47,7 +48,9 @@ class SearchIndex:
             fused = fuse(dense, sparse, keyword_weight)
             order = sorted(fused, key=fused.get, reverse=True)
             if mode == "rerank":
-                candidates = order[:RERANK_COUNT]
+                # Preserve semantic matches with no shared terms, except in keyword-only mode.
+                reserve = dense[:DENSE_RESERVE] if keyword_weight < 1 else []
+                candidates = list(dict.fromkeys(reserve + order))[:RERANK_COUNT]
                 scores = reranker.scores(
                     question, [self.passages[i].text for i in candidates]
                 )
