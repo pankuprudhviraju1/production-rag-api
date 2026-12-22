@@ -190,7 +190,7 @@ export function Answer({
               </summary>
               <div className="small">
                 {hit.score === null
-                  ? "Number found in the selected document"
+                  ? "Exact value from the selected document"
                   : "Cosine " + hit.score.toFixed(3)}
                 {hit.bm25 != null && " · BM25 " + hit.bm25.toFixed(2)}
                 {hit.rrf != null && " · RRF " + hit.rrf.toFixed(5)}

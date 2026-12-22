@@ -21,7 +21,7 @@ The run used macOS on Apple silicon, CPU inference and the pinned models. Each g
 
 Reranking found two more passages overall than vector search, with about 45 ms of additional p95 latency. For example, the passage for asset `LAB-0081` went from outside the top five to second with hybrid search and first with reranking. On the late-night taxi question, reranking dropped the correct passage from third to outside the top five.
 
-All seven answerable handbook questions passed the answer and citation checks. The reader abstained on all three unsupported questions.
+All seven answerable handbook questions passed the answer and citation checks. The reader abstained on all three unsupported questions. [Answer scope tests](../tests/test_focused_answers.py) also compare the full answer and citation against the expected value on synthetic forms and prose, over both JSON and server-sent events. These separate tests catch answers that include the right value along with unrelated facts.
 
 ## What changed
 

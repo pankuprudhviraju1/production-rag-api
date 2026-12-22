@@ -8,6 +8,8 @@ import numpy as np
 import onnxruntime as ort
 from tokenizers import Encoding, Tokenizer
 
+from rag.fields import supports_span
+
 MODEL = (
     "lquint/minilm-uncased-squad2-onnx",
     "a7e7389ca93a51306b1410426768e79874da1551",
@@ -16,23 +18,25 @@ MODEL = (
     "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
 )
 
-# Allow wrapped lines inside sentences, but skip short standalone PDF headings.
-_BOUNDARY = re.compile(
-    r"(?<=[.!?])(?<![aApP]\.[mM]\.)\s+(?=[A-Z0-9])"
-    r"|\n\s*\n|^(?:\d+(?:\.\d+)*\s+)?[A-Z][^\n.!?]{1,45}\n(?=[A-Z][a-z])",
-    re.MULTILINE,
-)
 
-
-def _sentence(text: str, start: int, end: int) -> str:
-    left, right = 0, len(text)
-    for match in _BOUNDARY.finditer(text):
-        if match.end() <= start:
-            left = match.end()
-        elif match.start() >= end:
-            right = match.start()
-            break
-    return text[left:right].strip()
+def _focused_span(question: str, text: str, start: int, end: int) -> str:
+    """Keep the model's source offsets. Complete counts with the requested unit."""
+    # A count alone can lose essential context. Extend only over words that
+    # follow "how many" in the question and the count in the source, verbatim.
+    count = re.search(r"\bhow many\s+(.+)", question, re.I)
+    if count and re.search(r"\d$", text[start:end]):
+        for word in re.findall(r"[\w-]+", count[1])[:5]:
+            if word.casefold() in "do does did is are can will in of for".split():
+                break
+            match = re.match(r"\s+" + re.escape(word) + r"\b", text[end:], re.I)
+            if not match:
+                break
+            end += match.end()
+    if text[start].isdigit() and start and text[start - 1] in "$£€₹¥":
+        start -= 1
+    if text[end - 1].isdigit() and text[end : end + 1] == "%":
+        end += 1
+    return text[start:end].strip()
 
 
 def _best_span(tokens: Encoding, start: np.ndarray, end: np.ndarray):
@@ -86,6 +90,9 @@ class Reader:
         for i, tokens in enumerate(pairs):
             span = _best_span(tokens, starts[i], ends[i])
             if span and span[0] > best_score:
-                best_score, start, end = span
-                answer = i, _sentence(passages[i], start, end)
+                score, start, end = span
+                if not supports_span(question, passages[i], start, end):
+                    continue
+                best_score = score
+                answer = i, _focused_span(question, passages[i], start, end)
         return answer

@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from time import perf_counter
 
-from rag import aadhaar
+from rag import aadhaar, fields
 from rag.bundle import Bundle, build_index
 from rag.download import MODELS
 from rag.encoder import Encoder
@@ -85,16 +85,27 @@ class Pipeline:
         uploads: tuple[Bundle, ...] = (),
         include_sample: bool = True,
     ):
-        temporary = bool(uploads) or not include_sample
-        if temporary:
-            # Demo uploads exist for one request and never enter shared caches.
-            sample = self._index(None) if include_sample else None
-            index = build_index(uploads, sample, document_id)
-        else:
-            with self._lock:
-                index = self._index(document_id)
+        index = self._selection(document_id, uploads, include_sample)
         if aadhaar.requested(question):
             return aadhaar.lookup(index.passages)
+        return self._search(
+            index,
+            question,
+            mode,
+            k,
+            keyword_weight,
+            bool(uploads) or not include_sample,
+        )
+
+    def _selection(self, document_id, uploads, include_sample):
+        if uploads or not include_sample:
+            sample = self._index(None) if include_sample else None
+            return build_index(uploads, sample, document_id)
+        with self._lock:
+            return self._index(document_id)
+
+    def _search(self, index, question, mode, k, keyword_weight, temporary):
+        # Demo uploads exist for one request and never enter shared caches.
         vector = (
             self.encoder.embed([question])[0] if temporary else self._query(question)
         )
@@ -123,8 +134,24 @@ class Pipeline:
         include_sample: bool = True,
     ):
         start = perf_counter()
-        hits = self.retrieve(
-            question, document_id, k, mode, keyword_weight, uploads, include_sample
+        index = self._selection(document_id, uploads, include_sample)
+        check_number = aadhaar.requested(question)
+        exact = (
+            aadhaar.lookup(index.passages)
+            if check_number
+            else fields.lookup(question, index.passages)
+        )
+        hits = (
+            exact
+            if exact is not None
+            else self._search(
+                index,
+                question,
+                mode,
+                k,
+                keyword_weight,
+                bool(uploads) or not include_sample,
+            )
         )
         retrieved = perf_counter()
         evidence = [
@@ -141,9 +168,9 @@ class Pipeline:
             "output_tokens": None,
         }
         fallback = False
-        if aadhaar.requested(question):
-            # Never let a free-text model substitute a date or guess a masked ID.
-            usage["engine"] = "Aadhaar number lookup"
+        if exact is not None:
+            # Don't let a model guess when fields are masked or conflicting.
+            usage["engine"] = "Aadhaar number lookup" if check_number else "Label match"
             mode = "field"
             answer = hits[0]["text"] if hits else ""
             citations = [{**hit, "quote": hit["text"]} for hit in hits]

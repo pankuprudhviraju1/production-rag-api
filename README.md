@@ -14,6 +14,12 @@ Upload a PDF, ask a question and open the cited passage to check the answer. Fol
 
 The public demo accepts up to three text PDFs at a time, each up to 3 MiB and 64 passages. The server processes your PDF and returns its index to your browser tab. Questions send the selected indexes back for retrieval. Refreshing clears your uploads and chats. Use non-sensitive files only.
 
+### What to ask
+
+- Ask “What is the daily meal allowance for travel?” to get **$65 per person** with a page citation.
+- Try the exact label on a form, such as “What is the invoice number?” or “What is the lantern code?” The labels come from the uploaded text. If several documents have different values for the same field, select one file.
+- Ask one factual question at a time. The local reader works best on selectable English text. It can miss information or select the wrong phrase, especially with merged columns or questions that require combining facts. Scanned pages need OCR first.
+
 ## Run with Docker
 
 ```sh
@@ -55,8 +61,8 @@ BM25 helped with identifiers like `LAB-0081` but sometimes displaced paraphrases
 1. **Index.** A separate Python process extracts text with pypdf and keeps physical page numbers. Split each page into 224 WordPiece tokens with 40 tokens of overlap. MiniLM produces normalized 384-dimensional embeddings. SQLite stores filenames, extracted passages and vectors. Matching file contents reuse the original record.
 2. **Retrieve.** Search all documents or one file. Vector search uses exact cosine similarity. Hybrid search merges up to 50 vector and 50 BM25 candidates. Each list contributes its weight divided by `60 + rank` with ranks starting at one. The default keyword weight is 0.5.
 3. **Rerank.** Keep the best three semantic candidates, fill the remaining slots from the fused ranking, and score up to 20 question-passage pairs with an MS MARCO cross-encoder. Return five by default.
-4. **Answer.** Passages need cosine similarity of at least 0.24 or a positive reranker logit. A SQuAD2 reader compares answer spans against its no-answer score. It quotes the sentence containing the strongest supported span or declines the question. The UI links the quote to the filename and page, highlights the text and shows all retrieved passages and scores.
-5. **Observe.** A request trace records timings, retrieval mode, cache state and model usage. Analytics separates live process metrics from the saved benchmark. The answer cache holds 128 entries for five minutes. A separate cache holds 256 query embeddings. Document changes invalidate cached results.
+4. **Answer.** For direct questions about a labeled value, Folio checks the selected documents for a unique match before ranking. Conflicting values cause it to abstain. For prose, a SQuAD2 reader looks at passages with cosine similarity of at least 0.24 or a positive reranker logit. It quotes the answer phrase with its units when supported. Open the citation to check the file, page and highlighted quote.
+5. **Observe.** A request trace records timings, retrieval mode, cache state and model usage. Analytics separates live process metrics from the saved benchmark. The answer cache holds 128 entries for five minutes. A separate cache holds 256 query embeddings. Document changes invalidate cached results. Exact field answers and demo uploads bypass the answer cache.
 
 ## Run from source
 

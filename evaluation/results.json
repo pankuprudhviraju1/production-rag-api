@@ -511,7 +511,7 @@
         "question": "Which days do we work in the studio?",
         "expected_page": 1,
         "expected_phrase": "Tuesday and Thursday",
-        "answer": "We work in the studio on Tuesday and Thursday.",
+        "answer": "Tuesday and Thursday",
         "cited_pages": [
           1
         ],
@@ -521,7 +521,7 @@
         "question": "What are the studio's core hours?",
         "expected_page": 1,
         "expected_phrase": "10 a.m. to 3 p.m. Pacific time",
-        "answer": "Our core hours are 10 a.m. to 3 p.m. Pacific time, Monday through Thursday.",
+        "answer": "10 a.m. to 3 p.m. Pacific time, Monday through Thursday",
         "cited_pages": [
           1
         ],
@@ -531,7 +531,7 @@
         "question": "What is the daily meal allowance for travel?",
         "expected_page": 2,
         "expected_phrase": "$65 per person",
-        "answer": "The daily meal allowance for travel is $65 per person, including taxes and tips.",
+        "answer": "$65 per person",
         "cited_pages": [
           2
         ],
@@ -541,7 +541,7 @@
         "question": "What is the hotel limit per night?",
         "expected_page": 2,
         "expected_phrase": "$210",
-        "answer": "The hotel limit is $210 per night before local taxes.",
+        "answer": "$210",
         "cited_pages": [
           2
         ],
@@ -551,7 +551,7 @@
         "question": "How much can I spend on home office equipment?",
         "expected_page": 3,
         "expected_phrase": "$600",
-        "answer": "You can spend up to $600 on home office equipment each calendar year.",
+        "answer": "up to $600",
         "cited_pages": [
           3
         ],
@@ -561,7 +561,7 @@
         "question": "How many paid vacation days do I get?",
         "expected_page": 4,
         "expected_phrase": "22 paid vacation days",
-        "answer": "Full-time employees get 22 paid vacation days per year.",
+        "answer": "22 paid vacation days",
         "cited_pages": [
           4
         ],
@@ -571,7 +571,7 @@
         "question": "How many unused vacation days carry over to the next year?",
         "expected_page": 4,
         "expected_phrase": "five",
-        "answer": "Up to five unused vacation days carry over to the next year.",
+        "answer": "Up to five",
         "cited_pages": [
           4
         ],

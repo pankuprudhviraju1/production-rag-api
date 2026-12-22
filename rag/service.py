@@ -10,7 +10,6 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 
-from rag import aadhaar
 from rag.pipeline import Pipeline
 
 logger = logging.getLogger(__name__)
@@ -76,9 +75,7 @@ class Service:
         start = monotonic()
         revision = self.pipeline.revision
         cache_key = (revision, body)
-        shareable = not getattr(body, "uploads", ()) and not aadhaar.requested(
-            body.question
-        )
+        shareable = not getattr(body, "uploads", ())
         entry = self.cache.get(cache_key) if shareable else None
         cached = entry is not None and start - entry[0] < 300
         try:
@@ -89,7 +86,11 @@ class Service:
                 result = await self.run(lambda: self.pipeline.ask(**dict(body)))
                 if revision != self.pipeline.revision:
                     raise HTTPException(409, "Library changed. Ask again.")
-                if shareable and not result["trace"]["fallback"]:
+                if (
+                    shareable
+                    and not result["trace"]["fallback"]
+                    and result["trace"]["mode"] != "field"
+                ):
                     self.cache[cache_key] = (monotonic(), result)
                     if len(self.cache) > 128:
                         self.cache.popitem(last=False)

@@ -18,11 +18,11 @@ test("ask, inspect the source, leave feedback and review the benchmark", async (
   await expect(sample).toBeVisible();
   await capture(page, "workspace");
   await sample.click();
-  await expect(page.getByText(/\$65 per person/)).toBeVisible();
+  await expect(page.getByText("$65 per person", { exact: true })).toBeVisible();
   await page
     .getByRole("button", { name: /Fieldwork Handbook.pdf · p. 2/ })
     .click();
-  await expect(page.locator("mark")).toContainText("$65");
+  await expect(page.locator("mark")).toHaveText("$65 per person");
   await capture(page, "citation");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "View retrieval" }).click();
@@ -78,5 +78,7 @@ test("remove a document, upload a PDF and search inside it", async ({
     .getByRole("textbox", { name: "Question" })
     .fill("How many paid vacation days do I get?");
   await page.keyboard.press("Enter");
-  await expect(page.getByText(/22 paid vacation days/)).toBeVisible();
+  await expect(
+    page.getByText("22 paid vacation days", { exact: true }),
+  ).toBeVisible();
 });

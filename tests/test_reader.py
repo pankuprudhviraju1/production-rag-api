@@ -21,18 +21,39 @@ def pages():
     "question,page,expected",
     [
         ("Which days do we work in the studio?", 1, "Tuesday and Thursday"),
-        ("What are the studio's core hours?", 1, "10 a.m. to 3 p.m. Pacific time"),
+        (
+            "What are the studio's core hours?",
+            1,
+            "10 a.m. to 3 p.m. Pacific time, Monday through Thursday",
+        ),
         ("What is the daily meal allowance for travel?", 2, "$65 per person"),
-        ("How much can I spend on home office equipment?", 3, "$600"),
+        ("How much can I spend on home office equipment?", 3, "up to $600"),
         ("How many paid vacation days do I get?", 4, "22 paid vacation days"),
     ],
 )
-def test_reader_cites_verbatim_sentence(reader, pages, question, page, expected):
+def test_reader_cites_only_the_verbatim_answer(reader, pages, question, page, expected):
     index, quote = reader.answer(question, pages)
     assert index == page - 1
-    assert expected in quote and quote in pages[index]
-    assert quote.endswith(".") and "HANDBOOK" not in quote
-    assert quote[0].isupper()
+    assert quote == expected
+    assert quote in pages[index]
+
+
+@pytest.mark.parametrize(
+    "question,expected",
+    [
+        ("Why did the program close?", "grants expired"),
+        ("Where was the program started?", "Nairobi"),
+        ("When did the commuter program begin?", "2024"),
+        ("How many members did the program have?", "450 members"),
+        ("Who started a program?", "Orchid Systems"),
+    ],
+)
+def test_prose_focus(reader, question, expected):
+    text = (
+        "Orchid Systems started a commuter program in Nairobi in 2024 to reduce traffic. "
+        "The program had 450 members. It was closed because grants expired."
+    )
+    assert reader.answer(question, [text]) == (0, expected)
 
 
 def test_reader_abstains(reader, pages):
