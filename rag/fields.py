@@ -15,8 +15,8 @@ _SKIP = re.compile(
     r"^(?:why|how|when|where|does|did|is|do|can|explain|list|summarize)\b", re.I
 )
 _PAIR = re.compile(
-    r"^(?P<label>[^\W\d_][\w .'’()/&-]{0,59}?)"
-    r"(?:\s*[:=：]\s*|\s+[-–—]\s+|\s*(?P<hash>#)\s*:?\s*)"
+    r"^(?P<label>[^\W\d_][^:=：#|;\t]{0,59}?)"
+    r"(?:\s*(?:(?<!\d):(?!//)|:(?!\d|//)|[=：])\s*|\s+[-–—]\s+|\s*(?P<hash>#)\s*:?\s*)"
     r"(?P<value>.*)$"
 )
 _COLUMNS = re.compile(r" {2,}|\t+")
@@ -73,12 +73,22 @@ def _cells(text: str):
                     yield "", cell
 
 
+def _labels(text: str):
+    # Bilingual forms often print equivalent labels separated by a slash.
+    # Keep the full label usable as well, e.g. "Region / Office".
+    yield _key(text)
+    if "/" in text:
+        for label in text.split("/"):
+            if key := _key(label):
+                yield key
+
+
 def _pairs(text: str):
     """Yield short, clearly bounded values in their original spelling."""
     pending = ""
     for label, value in _cells(text):
         if pending and label:
-            yield _key(pending), ""
+            yield from ((key, "") for key in _labels(pending))
         if not value:
             pending = label
             continue
@@ -97,9 +107,9 @@ def _pairs(text: str):
                     continue
                 label, part = pair["label"], pair["value"]
             if part and not _ANOTHER_LABEL.search(part):
-                yield _key(label), part
+                yield from ((key, part) for key in _labels(label))
     if pending:
-        yield _key(pending), ""
+        yield from ((key, "") for key in _labels(pending))
 
 
 def lookup(question: str, passages: list[Passage]) -> list[dict] | None:

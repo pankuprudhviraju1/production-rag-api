@@ -61,3 +61,24 @@ def test_reader_abstains(reader, pages):
     assert reader.answer(question, pages) is None
     assert reader.answer(question, []) is None
     assert reader.answer(question, [""]) is None
+
+
+def test_short_personal_questions_without_matching_labels(reader):
+    profile = [
+        "Fictional Applicant\nSam Ford\nSoftware Engineer\nContact: sam.ford@example.org\n2013 - 2015"
+    ]
+    assert reader.standalone_detail("What is his name?", profile) == (0, "Sam Ford")
+    assert reader.standalone_detail("What is their job?", profile) == (
+        0,
+        "Software Engineer",
+    )
+    assert reader.standalone_detail("What is his employer?", profile) is None
+    assert reader.standalone_detail("What is his age?", profile) is None
+
+
+def test_standalone_values_require_agreement_and_a_complete_line(reader, monkeypatch):
+    values = iter([(0, "Sam"), (0, "Sam Ford"), (0, "Fox Lee")])
+    monkeypatch.setattr(reader, "answer", lambda *args, **kwargs: next(values))
+    profile = ["Sam Ford\nFox Lee"]
+    for _ in range(2):
+        assert reader.standalone_detail("What is their name?", profile) is None

@@ -82,6 +82,30 @@ def ask(deployment, filename, lines, question):
 @pytest.mark.parametrize(
     "filename,lines,question,expected",
     [
+        (
+            "badge.pdf",
+            (
+                "Conference Badge",
+                "A. Jordan",
+                "Speaker",
+                "Room / Track: R12",
+                "Valid until 05/2040",
+            ),
+            "What is her name?",
+            "A. Jordan",
+        ),
+        (
+            "badge.pdf",
+            (
+                "Conference Badge",
+                "A. Jordan",
+                "Speaker",
+                "Room / Track: R12",
+                "Valid until 05/2040",
+            ),
+            "What is the track?",
+            "R12",
+        ),
         ("invoice.pdf", INVOICE, "What is the invoice number?", "INV-XR-778"),
         ("invoice.pdf", INVOICE, "What is the amount due?", "$1,260.50"),
         (

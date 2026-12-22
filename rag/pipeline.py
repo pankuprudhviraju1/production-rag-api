@@ -111,12 +111,9 @@ class Pipeline:
         )
         return index.search(question, vector, self.reranker, mode, k, keyword_weight)
 
-    def _read(self, question, evidence):
-        result = (
-            self.reader.answer(question, [p["text"] for p in evidence])
-            if evidence
-            else None
-        )
+    def _read(self, question, evidence, *, standalone=False):
+        read = self.reader.standalone_detail if standalone else self.reader.answer
+        result = read(question, [p["text"] for p in evidence]) if evidence else None
         if not result:
             return "", []
         i, quote = result
@@ -187,6 +184,13 @@ class Pipeline:
                 answer, citations = self._read(question, evidence)
         else:
             answer, citations = self._read(question, evidence)
+            # For short documents we can check the entire selected file.
+            if (
+                not citations
+                and len(hits) == len(index.passages)
+                and len({hit["document_id"] for hit in hits}) == 1
+            ):
+                answer, citations = self._read(question, hits, standalone=True)
         elapsed = perf_counter()
         return {
             "answer": answer or UNKNOWN,

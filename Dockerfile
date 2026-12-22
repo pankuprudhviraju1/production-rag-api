@@ -18,7 +18,8 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 
 # Cache model downloads separately from API and UI edits. The downloader
 # creates private temporary files, so grant the runtime user read access.
-COPY rag/__init__.py rag/download.py rag/encoder.py rag/reader.py rag/reranker.py ./rag/
+COPY rag/__init__.py rag/download.py rag/encoder.py rag/reader.py rag/reranker.py \
+    rag/fields.py rag/store.py ./rag/
 RUN python -m rag.download && chmod -R a+rX .models
 
 COPY rag/ ./rag/

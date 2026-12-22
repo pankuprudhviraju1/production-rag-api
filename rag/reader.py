@@ -73,7 +73,9 @@ class Reader:
             source, options, providers=["CPUExecutionProvider"]
         )
 
-    def answer(self, question: str, passages: list[str]) -> tuple[int, str] | None:
+    def answer(
+        self, question: str, passages: list[str], *, min_margin: float = 0.0
+    ) -> tuple[int, str] | None:
         """Return a verbatim passage excerpt only if it beats the null prediction."""
         if not passages:
             return None
@@ -86,7 +88,7 @@ class Reader:
             "token_type_ids": np.array([t.type_ids for t in pairs], dtype=np.int64),
         }
         starts, ends = self.model.run(["start_logits", "end_logits"], inputs)
-        best_score, answer = 0.0, None
+        best_score, answer = min_margin, None
         for i, tokens in enumerate(pairs):
             span = _best_span(tokens, starts[i], ends[i])
             if span and span[0] > best_score:
@@ -96,3 +98,34 @@ class Reader:
                 best_score = score
                 answer = i, _focused_span(question, passages[i], start, end)
         return answer
+
+    def standalone_detail(
+        self, question: str, passages: list[str]
+    ) -> tuple[int, str] | None:
+        """Check short personal questions when the document has no matching label.
+
+        A pronoun gives the retriever little context. Require two phrasings to
+        agree on a complete line, with a stronger first no-answer margin.
+        """
+        match = re.fullmatch(
+            r"(?:what(?: is|['’]s) )?(?:her|his|their) ([a-z]+(?: [a-z]+){0,2})[?.]?",
+            question.strip().lower(),
+        )
+        if not match or not passages:
+            return None
+        attribute = match[1]
+        if attribute == "name":
+            attribute = "full name"
+        result = self.answer(
+            f"What is the {attribute} of this person?", passages, min_margin=4
+        )
+        if not result:
+            return None
+        index, value = result
+        if not any(
+            value in (line.strip(), line.rsplit("/", 1)[-1].strip())
+            for line in passages[index].splitlines()
+        ):
+            return None
+        confirmed = self.answer(f"What is this person's {attribute}?", passages)
+        return result if result == confirmed else None
