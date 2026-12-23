@@ -4,8 +4,9 @@ from itertools import batched
 from pathlib import Path
 
 import numpy as np
-import onnxruntime as ort
 from tokenizers import Tokenizer
+
+from rag.model import session
 
 MODEL = (
     "cross-encoder/ms-marco-MiniLM-L-6-v2",
@@ -21,11 +22,7 @@ class Reranker:
         self.tokenizer = Tokenizer.from_file(str(path / "tokenizer.json"))
         self.tokenizer.enable_truncation(512)
         self.tokenizer.enable_padding()
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 2
-        self.model = ort.InferenceSession(
-            str(path / "model.onnx"), options, providers=["CPUExecutionProvider"]
-        )
+        self.model = session(path)
 
     def scores(self, question: str, passages: list[str]) -> list[float]:
         """Return one raw logit per input passage, in order. Higher means more relevant."""

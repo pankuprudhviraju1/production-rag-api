@@ -4,8 +4,9 @@ from itertools import batched
 from pathlib import Path
 
 import numpy as np
-import onnxruntime as ort
 from tokenizers import Tokenizer
+
+from rag.model import session
 
 MODEL = (
     "sentence-transformers/all-MiniLM-L6-v2",
@@ -24,11 +25,7 @@ class Encoder:
         self.tokens = Tokenizer.from_file(str(path / "tokenizer.json"))
         self.tokens.enable_truncation(max_length=256)
         self.tokens.enable_padding()
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 2
-        self.session = ort.InferenceSession(
-            str(path / "model.onnx"), options, providers=["CPUExecutionProvider"]
-        )
+        self.session = session(path)
 
     def split(self, page: str, size: int = 224, overlap: int = 40):
         """Slice the original text, preserving case, punctuation and line breaks."""

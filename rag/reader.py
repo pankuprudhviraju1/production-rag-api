@@ -1,14 +1,13 @@
 """Local extractive reading with deepset MiniLM trained on SQuAD 2.0."""
 
-import gzip
 import re
 from pathlib import Path
 
 import numpy as np
-import onnxruntime as ort
 from tokenizers import Encoding, Tokenizer
 
 from rag.fields import supports_span
+from rag.model import session
 
 MODEL = (
     "lquint/minilm-uncased-squad2-onnx",
@@ -59,19 +58,7 @@ class Reader:
         self.tokenizer = Tokenizer.from_file(str(path / "tokenizer.json"))
         self.tokenizer.enable_truncation(384)
         self.tokenizer.enable_padding()
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 2
-        weights = path / "model.onnx"
-        # Vercel packages this large reader losslessly to fit the function limit.
-        source: str | bytes
-        if weights.exists():
-            source = str(weights)
-        else:
-            with gzip.open(path / "model.onnx.gz", "rb") as compressed:
-                source = compressed.read()
-        self.model = ort.InferenceSession(
-            source, options, providers=["CPUExecutionProvider"]
-        )
+        self.model = session(path)
 
     def answer(
         self, question: str, passages: list[str], *, min_margin: float = 0.0

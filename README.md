@@ -135,7 +135,7 @@ Search and ask accept `question`, optional `document_id`, `mode`, `k` from 1 to 
 
 ## Configuration and deployment boundaries
 
-The live demo uses [the Vercel entrypoint](app.py) with a read-only sample library. The deployment build downloads the pinned models, compresses the reader losslessly and builds the React UI. The Docker and native configurations below use a persistent local library.
+The live demo uses [the Vercel entrypoint](app.py) with a read-only sample library. The deployment build downloads the pinned models, builds the React UI and losslessly compresses the models and browser OCR loaders. The Docker and native configurations below use a persistent local library.
 
 See [the environment example](.env.example). Docker Compose reads `.env`. For native runs export variables before starting the API.
 
