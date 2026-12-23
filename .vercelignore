@@ -12,3 +12,5 @@ web/playwright-report
 __pycache__
 .pytest_cache
 .ruff_cache
+
+web/public/ocr/

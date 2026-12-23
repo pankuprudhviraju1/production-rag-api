@@ -23,3 +23,5 @@ web/*
 !web/public/**
 **/.env*
 **/.DS_Store
+
+web/public/ocr/

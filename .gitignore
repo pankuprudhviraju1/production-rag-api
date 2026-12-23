@@ -17,3 +17,5 @@ web/playwright-report/
 
 .vercel/
 /public/
+
+/web/public/ocr/

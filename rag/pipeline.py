@@ -1,6 +1,5 @@
-"""Index text PDFs, retrieve supporting passages and produce cited answers."""
+"""Index PDFs and recognized text, retrieve supporting passages and produce cited answers."""
 
-import hashlib
 import logging
 import threading
 from functools import lru_cache
@@ -12,6 +11,7 @@ from rag.bundle import Bundle, build_index
 from rag.download import MODELS
 from rag.encoder import Encoder
 from rag.generation import Generator
+from rag.ocr import OCRDocument, document_id
 from rag.pdf import extract
 from rag.reader import Reader
 from rag.reranker import Reranker
@@ -40,14 +40,14 @@ class Pipeline:
         self._query.cache_clear()
         self.revision += 1
 
-    def index(self, filename: str, pdf: bytes):
-        key = hashlib.sha256(pdf).hexdigest()
+    def index(self, filename: str, source: bytes | OCRDocument):
+        key = document_id(source)
         existing = next(
             (doc for doc in self.library.documents() if doc["id"] == key), None
         )
         if existing:
             return existing
-        pages = extract(pdf)
+        pages = extract(source) if isinstance(source, bytes) else source.pages
         chunks = [
             (i, chunk)
             for i, page in enumerate(pages, 1)
@@ -56,12 +56,19 @@ class Pipeline:
         if not chunks:
             raise ValueError("No indexable text found.")
         if len(chunks) > 600:
-            raise ValueError("Too much text. Split this PDF into smaller files.")
+            raise ValueError("Too much text. Split the document into smaller files.")
         vectors = self.encoder.embed([text for _, text in chunks])
         with self._lock:
             if sum(d["chunks"] for d in self.library.documents()) + len(chunks) > 10000:
                 raise ValueError("Library limit reached. Remove some documents first.")
-            document = self.library.add(key, filename, len(pages), chunks, vectors)
+            document = self.library.add(
+                key,
+                filename,
+                len(pages),
+                chunks,
+                vectors,
+                ocr_pages=source.ocr_pages if isinstance(source, OCRDocument) else (),
+            )
             self._invalidate()
         return document
 

@@ -1,5 +1,6 @@
 """Single-library SQLite storage. Commit a whole document or none of it."""
 
+import json
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
@@ -17,6 +18,18 @@ class Passage:
     text: str
 
 
+_DOCUMENTS = """SELECT d.*, o.pages AS ocr_pages
+                FROM documents d LEFT JOIN document_ocr o ON o.document_id=d.id"""
+
+
+def _document(row):
+    record = dict(row)
+    pages = record.pop("ocr_pages")
+    if pages is not None:
+        record["ocr_pages"] = json.loads(pages)
+    return record
+
+
 class Library:
     def __init__(self, path: Path):
         self.path = path
@@ -26,6 +39,10 @@ class Library:
                 PRAGMA journal_mode=WAL;
                 CREATE TABLE IF NOT EXISTS documents(
                     id TEXT PRIMARY KEY, filename TEXT, pages INTEGER, chunks INTEGER
+                );
+                CREATE TABLE IF NOT EXISTS document_ocr(
+                    document_id TEXT PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE,
+                    pages TEXT NOT NULL
                 );
                 CREATE TABLE IF NOT EXISTS passages(
                     id INTEGER PRIMARY KEY, document_id TEXT REFERENCES documents(id)
@@ -42,17 +59,20 @@ class Library:
 
     def documents(self):
         with closing(self.connect()) as db:
-            return [
-                dict(r) for r in db.execute("SELECT * FROM documents ORDER BY rowid")
-            ]
+            return [_document(r) for r in db.execute(_DOCUMENTS + " ORDER BY d.rowid")]
 
-    def add(self, key, filename, pages, chunks, vectors):
+    def add(self, key, filename, pages, chunks, vectors, *, ocr_pages=()):
         with closing(self.connect()) as db, db:
             inserted = db.execute(
                 "INSERT OR IGNORE INTO documents VALUES(?,?,?,?)",
                 (key, filename, pages, len(chunks)),
             ).rowcount
             if inserted:
+                if ocr_pages:
+                    db.execute(
+                        "INSERT INTO document_ocr(document_id,pages) VALUES(?,?)",
+                        (key, json.dumps(ocr_pages)),
+                    )
                 db.executemany(
                     "INSERT INTO passages(document_id,page,text,vector) VALUES(?,?,?,?)",
                     (
@@ -60,8 +80,8 @@ class Library:
                         for (page, text), vector in zip(chunks, vectors, strict=True)
                     ),
                 )
-            return dict(
-                db.execute("SELECT * FROM documents WHERE id=?", (key,)).fetchone()
+            return _document(
+                db.execute(_DOCUMENTS + " WHERE d.id=?", (key,)).fetchone()
             )
 
     def read(self, document_id=None):

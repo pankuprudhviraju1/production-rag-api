@@ -10,6 +10,9 @@ export type Doc = {
   pages: number;
   chunks: number;
   bundle?: object;
+  ocr_pages?: number[];
+  // Tab-only handle for verifying a citation. Never included in API requests.
+  original?: File;
 };
 export type Config = {
   sample_id: string;

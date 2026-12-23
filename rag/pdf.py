@@ -105,7 +105,9 @@ def _parse(pdf: bytes) -> dict:
         # Preserve empty pages so source references stay one-based and accurate.
         pages.append(text.replace("\x00", "").strip())
     if not any(pages):
-        return {"error": "No selectable text found. Apply OCR to scanned PDFs first."}
+        return {
+            "error": "No selectable text found. Open the file in Folio for browser OCR."
+        }
     return {"pages": pages}
 
 

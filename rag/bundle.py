@@ -1,7 +1,6 @@
 """A tab keeps its own JSON index. Requests never add uploads to the sample library."""
 
 import base64
-import hashlib
 from pathlib import Path
 from typing import Self
 
@@ -16,6 +15,7 @@ from pydantic import (
 )
 
 from rag.encoder import Encoder
+from rag.ocr import OCRDocument, document_id
 from rag.pdf import MAX_PAGES, extract
 from rag.search import SearchIndex
 from rag.store import Passage
@@ -70,17 +70,17 @@ class Bundle(BaseModel):
         return self
 
 
-def prepare(encoder: Encoder, filename: str, pdf: bytes) -> Bundle:
+def prepare(encoder: Encoder, filename: str, source: bytes | OCRDocument) -> Bundle:
     """Extract and embed just this upload without writing to a shared database."""
-    if len(pdf) > MAX_UPLOAD_BYTES:
+    if isinstance(source, bytes) and len(source) > MAX_UPLOAD_BYTES:
         raise ValueError("The demo accepts PDFs up to 3 MiB.")
-    pages = extract(pdf)
+    pages = extract(source) if isinstance(source, bytes) else source.pages
     chunks = []
     for number, page in enumerate(pages, 1):
         for text in encoder.split(page):
             if len(chunks) >= MAX_CHUNKS:
                 raise ValueError(
-                    "The demo supports 64 passages per PDF. Try a shorter file."
+                    "The demo supports 64 passages per file. Try a shorter file."
                 )
             chunks.append((number, text))
     if not chunks:
@@ -90,7 +90,7 @@ def prepare(encoder: Encoder, filename: str, pdf: bytes) -> Bundle:
     name = "".join(ch for ch in basename if ch.isprintable()).strip()[:180]
     try:
         return Bundle(
-            id=hashlib.sha256(pdf).hexdigest(),
+            id=document_id(source),
             filename=name or "document.pdf",
             pages=len(pages),
             chunks=tuple(
@@ -106,7 +106,7 @@ def prepare(encoder: Encoder, filename: str, pdf: bytes) -> Bundle:
         )
     except ValidationError:
         raise ValueError(
-            "This PDF could not be indexed. Try a smaller text PDF."
+            "This file could not be indexed. Try a smaller file."
         ) from None
 
 

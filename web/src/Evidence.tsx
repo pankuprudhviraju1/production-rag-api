@@ -9,7 +9,7 @@ import {
   ThumbsDown,
   X,
 } from "lucide-react";
-import { api, modes, type Result, type Passage } from "./api";
+import { api, modes, type Doc, type Result, type Passage } from "./api";
 
 export function Modal({
   title,
@@ -69,17 +69,56 @@ function context(hit: Passage) {
   );
 }
 
+function ScanPreview({ file, page }: { file: File; page: number }) {
+  const container = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    const target = container.current;
+    if (!expanded || !target) return;
+    let active = true;
+    target.textContent = "Opening original…";
+    import("./ocr")
+      .then(({ preview }) => preview(file, page))
+      .then((canvas) => {
+        if (!active) return;
+        canvas.setAttribute("role", "img");
+        canvas.setAttribute("aria-label", file.name + ", page " + page);
+        target.replaceChildren(canvas);
+      })
+      .catch(() => {
+        if (active)
+          target.textContent = "Reopen the original file to check this page.";
+      });
+    return () => {
+      active = false;
+      target.replaceChildren();
+    };
+  }, [file, page, expanded]);
+  return (
+    <details
+      className="scanPreview"
+      onToggle={(e) => setExpanded(e.currentTarget.open)}
+    >
+      <summary>View original scan</summary>
+      <div ref={container} />
+    </details>
+  );
+}
+
 export function Answer({
   result,
+  docs,
   onError,
 }: {
   result: Result;
+  docs: Doc[];
   onError: (e: unknown) => void;
 }) {
   const [source, setSource] = useState<Passage>();
   const [trace, setTrace] = useState(false);
   const [copied, setCopied] = useState(false);
   const [vote, setVote] = useState<boolean>();
+  const sourceDoc = docs.find((doc) => doc.id === source?.document_id);
   const t = result.trace;
   async function copy() {
     try {
@@ -161,6 +200,17 @@ export function Answer({
             <strong>{source.filename}</strong> · Page {source.page}
           </p>
           <div className="context">{context(source)}</div>
+          {sourceDoc?.ocr_pages?.includes(source.page) && (
+            <>
+              <p className="small">
+                Read with OCR. Check important details against the original
+                scan.
+              </p>
+              {sourceDoc.original && (
+                <ScanPreview file={sourceDoc.original} page={source.page} />
+              )}
+            </>
+          )}
         </Modal>
       )}
       {trace && (

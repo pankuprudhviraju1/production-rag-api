@@ -7,19 +7,23 @@ from contextlib import asynccontextmanager, closing
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from rag.bundle import MAX_BUNDLE_BYTES, MAX_UPLOAD_BYTES, Bundle, prepare
-from rag.pdf import MAX_BYTES
+from rag.ocr import MAX_OCR_BYTES, OCRDocument
+from rag.pdf import MAX_BYTES, MAX_PAGE_CHARS, MAX_PAGES
 from rag.pipeline import Pipeline
 from rag.search import Mode
 from rag.service import RateLimiter, Service
 
 SAMPLE = Path("examples/Fieldwork Handbook.pdf")
 REPORT = Path("evaluation/results.json")
+OCR_PATH = "/api/documents/ocr"
 
 
 class Question(BaseModel):
@@ -77,6 +81,24 @@ def create_app(database=Path(".data/library.sqlite3"), *, seed=False, demo=False
     key = os.getenv("RAG_API_KEY", "")
     sample_id = hashlib.sha256(SAMPLE.read_bytes()).hexdigest()
 
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        if request.url.path != OCR_PATH:
+            return await request_validation_exception_handler(request, exc)
+        # FastAPI's default errors include the invalid input, which may be a
+        # whole private page. Only return messages from our own validators.
+        error = exc.errors()[0]
+        detail = (
+            f"Provide a filename, up to {MAX_PAGES} pages of {MAX_PAGE_CHARS:,} "
+            "characters each and one-based OCR page numbers."
+        )
+        if error["type"] == "value_error" and error["loc"] in (
+            ("body",),
+            ("body", "pages"),
+        ):
+            detail = str(error["ctx"]["error"])
+        return JSONResponse({"detail": detail}, 422)
+
     @app.middleware("http")
     async def guard(request: Request, call_next):
         path = request.url.path
@@ -108,6 +130,8 @@ def create_app(database=Path(".data/library.sqlite3"), *, seed=False, demo=False
                 cap = 8192
                 if path == "/api/documents":
                     cap = file_limit + 65536
+                if path == OCR_PATH:
+                    cap = MAX_OCR_BYTES
                 if demo and path in ("/api/ask", "/api/ask/stream", "/api/search"):
                     cap += 3 * MAX_BUNDLE_BYTES
                 if int(length) > cap:
@@ -148,10 +172,19 @@ def create_app(database=Path(".data/library.sqlite3"), *, seed=False, demo=False
                 413,
                 f"The PDF exceeds the {file_limit // (1024 * 1024)} MiB upload limit.",
             )
+        return await ingest(filename, pdf)
+
+    @app.post(OCR_PATH, status_code=201)
+    async def upload_ocr(body: OCRDocument):
+        """Index browser-recognized text with original, one-based page numbers."""
+        result = await ingest(body.filename, body)
+        return {**result, "ocr_pages": body.ocr_pages}
+
+    async def ingest(filename: str, source: bytes | OCRDocument):
         service = app.state.service
         if demo:
             bundle = await service.run(
-                prepare, app.state.pipeline.encoder, filename, pdf, upload=True
+                prepare, app.state.pipeline.encoder, filename, source, upload=True
             )
             return {
                 "id": bundle.id,
@@ -160,7 +193,9 @@ def create_app(database=Path(".data/library.sqlite3"), *, seed=False, demo=False
                 "chunks": len(bundle.chunks),
                 "bundle": bundle,
             }
-        result = await service.run(app.state.pipeline.index, filename, pdf, upload=True)
+        result = await service.run(
+            app.state.pipeline.index, filename, source, upload=True
+        )
         service.cache.clear()
         return result
 

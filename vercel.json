@@ -3,7 +3,7 @@
   "framework": "fastapi",
   "functions": {
     "app.py": {
-      "excludeFiles": "{web/node_modules/**,web/src/**,web/tests/**,tests/**,docs/**,.data/**}"
+      "excludeFiles": "{web/node_modules/**,web/public/ocr/**,public/ocr/**,web/src/**,web/tests/**,tests/**,docs/**,.data/**}"
     }
   }
 }

@@ -9,6 +9,8 @@ import {
   ArrowUpRight,
   ArrowUp,
   FileText,
+  ImageIcon,
+  ScanText,
   FolderOpen,
   PanelLeft,
   ChevronDown,
@@ -44,12 +46,25 @@ import { Analytics } from "./Analytics";
 import "./style.css";
 
 const demoNotice =
-  "The demo server processes PDFs and questions. Avoid sensitive files. Refreshing clears your uploads.";
+  "The demo processes document text and questions. Avoid sensitive files. Refreshing clears your uploads.";
 const suggestions = [
   [Plane, "What is the daily meal allowance for travel?"],
   [Laptop, "How much can I spend on home office equipment?"],
   [CalendarDays, "How many paid vacation days do I get?"],
 ] as const;
+
+function FileIcon({ doc }: { doc: Doc }) {
+  const Icon = !/\.pdf$/i.test(doc.filename)
+    ? ImageIcon
+    : doc.ocr_pages?.length
+      ? ScanText
+      : FileText;
+  return (
+    <span className={"pdf" + (Icon === FileText ? "" : " scanned")}>
+      <Icon size={18} />
+    </span>
+  );
+}
 
 type Turn = { question: string; result?: Result };
 type Chat = { id: string; turns: Turn[]; scope: string };
@@ -138,6 +153,8 @@ function App() {
   const [pending, setPending] = useState(false);
   const [draft, setDraft] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState("");
+  const scanController = useRef<AbortController | null>(null);
   const [error, setError] = useState("");
   const [remove, setRemove] = useState<Doc>();
   const [locked, setLocked] = useState(false);
@@ -213,34 +230,56 @@ function App() {
     if (busy) return;
     setError("");
     setUploading(true);
+    const controller = new AbortController();
+    scanController.current = controller;
+    setMobile(false);
     try {
-      const maxMiB = demo ? 3 : 10;
-      if (file && file.size > maxMiB * 1024 * 1024)
-        throw new Error(`Choose a PDF up to ${maxMiB} MiB.`);
       if (demo && file && uploads.length >= 3)
         throw new Error(
-          "This demo supports three uploads. Remove a PDF from the library to add another.",
+          "This demo supports three uploads. Remove a document from the library to add another.",
         );
-      const form = new FormData();
-      if (file) form.append("file", file);
-      const item = await api<Doc>(
-        file ? "documents" : "sample",
-        "POST",
-        file ? form : undefined,
-      );
+      let item: Doc;
+      if (!file) {
+        item = await api<Doc>("sample", "POST");
+      } else {
+        if (file.size > 10 * 1024 * 1024)
+          throw new Error("Choose a file up to 10 MiB.");
+        setProgress("Checking document…");
+        const { scan } = await import("./ocr");
+        const source = await scan(file, setProgress, controller.signal);
+        controller.signal.throwIfAborted();
+        scanController.current = null;
+        setProgress("Indexing document…");
+        if (source) {
+          item = await api<Doc>("documents/ocr", "POST", source);
+          item.original = file;
+        } else {
+          if (demo && file.size > 3 * 1024 * 1024)
+            throw new Error("Choose a text PDF up to 3 MiB.");
+          const form = new FormData();
+          form.append("file", file);
+          item = await api<Doc>("documents", "POST", form);
+        }
+      }
       if (demo && item.chunks > 64)
         throw new Error(
-          "The demo supports 64 passages per PDF. Try a shorter document.",
+          "The demo supports 64 passages per document. Try a shorter document.",
         );
       if (demo && item.id !== config?.sample_id && !item.bundle)
-        throw new Error("The PDF index is unavailable. Try uploading again.");
+        throw new Error(
+          "The document index is unavailable. Try uploading again.",
+        );
       setDocs((prev) =>
-        prev.some((d) => d.id === item.id) ? prev : [...prev, item],
+        prev.some((d) => d.id === item.id)
+          ? prev.map((d) => (d.id === item.id ? item : d))
+          : [...prev, item],
       );
       newChat(item.id);
     } catch (e) {
-      fail(e);
+      if (!controller.signal.aborted) fail(e);
     } finally {
+      scanController.current = null;
+      setProgress("");
       setUploading(false);
     }
   }
@@ -283,7 +322,7 @@ function App() {
           mode,
           k: count,
           keyword_weight: weight / 100,
-          // In the hosted demo only the selected PDF indexes travel with a question.
+          // In the hosted demo only the selected document indexes travel with a question.
           ...(demo && {
             include_sample: Boolean(showSample),
             uploads: uploads
@@ -324,7 +363,7 @@ function App() {
   const uploadButton = (
     <button className="upload" onClick={choose} disabled={busy}>
       {uploading ? <LoaderCircle className="spin" /> : <UploadCloud />}
-      {uploading ? "Indexing…" : "Upload PDF"}
+      {uploading ? "Processing…" : "Upload PDF or image"}
     </button>
   );
   const composer = (
@@ -338,7 +377,7 @@ function App() {
             ? "Connecting to your workspace…"
             : docs.length
               ? "Ask a question about your documents…"
-              : "Upload a PDF to get started…"
+              : "Upload a PDF or image to get started…"
         }
         value={question}
         disabled={!docs.length}
@@ -353,7 +392,7 @@ function App() {
       <div className="controls">
         <button
           className="icon attach"
-          aria-label="Attach PDF"
+          aria-label="Attach PDF or image"
           onClick={choose}
           disabled={busy}
         >
@@ -423,7 +462,7 @@ function App() {
       <input
         ref={upload}
         type="file"
-        accept=".pdf,application/pdf"
+        accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,.avif,application/pdf,image/jpeg,image/png,image/webp,image/bmp,image/avif"
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0];
@@ -468,14 +507,16 @@ function App() {
                 title={"Ask about " + doc.filename}
                 onClick={() => newChat(doc.id)}
               >
-                <span className="pdf">
-                  <FileText size={18} />
-                </span>
+                <FileIcon doc={doc} />
                 <div>
                   {doc.filename}
                   <small>
                     {doc.pages} {doc.pages === 1 ? "page" : "pages"}
-                    {doc.id === sample?.id ? " · Sample" : ""}
+                    {doc.id === sample?.id
+                      ? " · Sample"
+                      : doc.ocr_pages?.length
+                        ? " · OCR"
+                        : ""}
                   </small>
                 </div>
               </button>
@@ -547,6 +588,17 @@ function App() {
             <CodeXml size={17} /> API docs <ArrowUpRight size={14} />
           </a>
         </header>
+        {progress && (
+          <div role="status" className="alert progress">
+            <LoaderCircle size={18} className="spin" />
+            <span>{progress}</span>
+            {scanController.current && (
+              <button onClick={() => scanController.current?.abort()}>
+                Cancel
+              </button>
+            )}
+          </div>
+        )}
         {error && !locked && (
           <div role="alert" className="alert">
             {error}
@@ -569,7 +621,7 @@ function App() {
                       : "Preparing the document library…"
                     : docs.length
                       ? "Get answers backed by quotes and page citations."
-                      : "Upload a PDF or try the sample handbook."}
+                      : "Upload a PDF or image, or try the sample handbook."}
                 </p>
                 {composer}
                 {showSample ? (
@@ -625,7 +677,11 @@ function App() {
                     <div className="turn" key={i}>
                       <div className="question">{turn.question}</div>
                       {turn.result ? (
-                        <Answer result={turn.result} onError={fail} />
+                        <Answer
+                          result={turn.result}
+                          docs={docs}
+                          onError={fail}
+                        />
                       ) : (
                         <div className="waiting">
                           <LoaderCircle size={18} className="spin" />
@@ -651,9 +707,10 @@ function App() {
             </div>
             <p>
               {demo
-                ? "Upload up to three text PDFs, each up to 3 MiB and 64 indexed passages."
-                : "Text PDFs up to 10 MiB and 100 pages."}{" "}
-              Select a file to start a chat.
+                ? "Up to three uploads with 64 indexed passages each. Text PDFs up to 3 MiB, scanned PDFs and images up to 10 MiB."
+                : "PDFs and images up to 10 MiB and 100 pages."}{" "}
+              Scans and images use English OCR in your browser. Choose a PDF,
+              PNG, JPEG, WebP, BMP or AVIF.
             </p>
             {demo && <p className="small">{demoNotice}</p>}
             {config?.model && (
@@ -665,14 +722,20 @@ function App() {
               {docs.map((doc) => (
                 <div key={doc.id}>
                   <button onClick={() => newChat(doc.id)}>
-                    <span className="pdf">
-                      <FileText />
-                    </span>
+                    <FileIcon doc={doc} />
                     <div>
                       {doc.filename}
                       <small>
-                        {doc.pages} pages · {doc.chunks} indexed passages
-                        {doc.id === sample?.id ? " · Sample" : ""}
+                        {doc.pages} {doc.pages === 1 ? "page" : "pages"} ·{" "}
+                        {doc.chunks}{" "}
+                        {doc.chunks === 1
+                          ? "indexed passage"
+                          : "indexed passages"}
+                        {doc.id === sample?.id
+                          ? " · Sample"
+                          : doc.ocr_pages?.length
+                            ? " · OCR"
+                            : ""}
                       </small>
                     </div>
                   </button>
@@ -726,7 +789,7 @@ function App() {
                 ? "Questions and matching passages are sent to " +
                   config.model +
                   "."
-                : "The models run locally. Your PDFs stay on this server."}
+                : "The models run locally. Your document text stays on this server."}
           </p>
           <label>
             Passages to retrieve <strong>{count}</strong>

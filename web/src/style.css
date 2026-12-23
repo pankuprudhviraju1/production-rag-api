@@ -1149,3 +1149,46 @@ summary {
     transition: none !important;
   }
 }
+
+.pdf.scanned {
+  color: #256353;
+  background: #e0eee6;
+}
+.alert.progress {
+  color: var(--green);
+  background: #f2f8f2;
+  border-color: #bcd1c1;
+  font-size: 14px;
+}
+.progress button {
+  border-left: 1px solid #bcd1c1;
+  padding-left: 15px;
+  font-weight: 600;
+}
+.progress .spin {
+  flex-shrink: 0;
+}
+@media (max-width: 460px) {
+  .pageHeading .upload {
+    padding: 0 9px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .start {
+    flex-wrap: wrap;
+  }
+}
+.scanPreview summary {
+  color: var(--green);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.scanPreview canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
