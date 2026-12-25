@@ -1,16 +1,16 @@
-# Folio · Production RAG API
+# AskFolio
 
-**[Try the live demo →](https://folio-rag-prudhvi.vercel.app/)** · [Explore the API](https://folio-rag-prudhvi.vercel.app/docs) · [See the benchmark](evaluation/README.md)
+**Ask a question and check the answer on the original page.** Upload a PDF, scan or image, then follow the citation to the highlighted passage. Three small models run on CPU. The default setup needs no API key, GPU or external database.
 
-Upload a text PDF, scanned document or image, ask a question and open the cited passage to check the answer. Folio runs three small language models on CPU. The default setup works without an API key, GPU or external database.
+[Try the live demo](https://folio-rag-prudhvi.vercel.app/) · [Explore the API](https://folio-rag-prudhvi.vercel.app/docs) · [Compare retrieval methods](evaluation/README.md)
 
-[![Open Folio and ask a question about the sample handbook](docs/workspace.png)](https://folio-rag-prudhvi.vercel.app/)
+[![Open AskFolio and ask a question about the sample handbook](docs/workspace.png)](https://folio-rag-prudhvi.vercel.app/)
 
 [See a citation](docs/citation.png) · [View analytics](docs/analytics.png)
 
 ## Try it online
 
-[Open Folio](https://folio-rag-prudhvi.vercel.app/) and choose the travel allowance question. Follow the citation to see the highlighted $65 allowance on page 2. No sign-in is required. The first request may take a few seconds while the models start.
+[Open AskFolio](https://folio-rag-prudhvi.vercel.app/) and choose the travel allowance question. Follow the citation to see the highlighted $65 allowance on page 2. No sign-in is required. The first request may take a few seconds while the models start.
 
 The public demo accepts three files at a time, with up to 64 indexed passages per file. Text PDFs can be up to 3 MiB. Scanned PDFs and images can be up to 10 MiB. Refreshing clears your uploads and chats. Use non-sensitive files only.
 
@@ -20,9 +20,9 @@ The public demo accepts three files at a time, with up to 64 indexed passages pe
 2. Ask for one detail, such as “What is the amount due?” An image counts as page 1. Mixed PDFs keep their original page numbers, including blank pages.
 3. Open the file citation to see the highlighted answer. On OCR pages, expand **View original scan** to compare it with the page in your browser. [See a scanned invoice citation](docs/ocr-citation.png).
 
-[PDF.js](https://github.com/mozilla/pdf.js) renders pages and [Tesseract.js](https://github.com/naptha/tesseract.js) reads printed text. Folio serves the workers, WebAssembly and English language data itself. No paid OCR API or account is needed. The first scan loads these assets on demand.
+[PDF.js](https://github.com/mozilla/pdf.js) renders pages and [Tesseract.js](https://github.com/naptha/tesseract.js) reads printed text. AskFolio serves the workers, WebAssembly and English language data itself. No paid OCR API or account is needed. The first scan loads these assets on demand.
 
-The browser sends recognized text, page numbers and the filename to the server for indexing. For regular PDFs it sends the PDF itself. Each question includes the selected indexes in the demo. Original scan previews are available only in the tab where you opened the file. For private documents, run Folio locally with external generation disabled.
+The browser sends recognized text, page numbers and the filename to the server for indexing. For regular PDFs it sends the PDF itself. Each question includes the selected indexes in the demo. Original scan previews are available only in the tab where you opened the file. For private documents, run AskFolio locally with external generation disabled.
 
 ### What to ask
 
@@ -33,12 +33,12 @@ The browser sends recognized text, page numbers and the filename to the server f
 ## Run with Docker
 
 ```sh
-git clone https://github.com/pankuprudhviraju1/production-rag-api.git
-cd production-rag-api
+git clone https://github.com/pankuprudhviraju1/AskFolio.git
+cd AskFolio
 docker compose up --build
 ```
 
-Open [Folio](http://127.0.0.1:8000) or [the interactive API](http://127.0.0.1:8000/docs). The first build downloads dependencies and about 180 MB of checksum-verified model files. The container runs as a non-root user and keeps the SQLite library in a named volume.
+Open [AskFolio](http://127.0.0.1:8000) or [the interactive API](http://127.0.0.1:8000/docs). The first build downloads dependencies and about 180 MB of checksum-verified model files. The container runs as a non-root user and keeps the SQLite library in a named volume.
 
 A new library includes a [fictional studio handbook](examples/Fieldwork%20Handbook.pdf). Ask **“What is the daily meal allowance for travel?”** and open the citation to check the $65 allowance on page 2. Ask **“Does Fieldwork offer pet insurance?”** to see an abstention. Upload your own document or explore [more examples](examples/README.md).
 
@@ -46,9 +46,9 @@ A new library includes a [fictional studio handbook](examples/Fieldwork%20Handbo
 
 | Version | What changed |
 | --- | --- |
-| [v1](https://github.com/pankuprudhviraju1/production-rag-api/tree/v1) | Page-aware PDF extraction, overlapping chunks, MiniLM embeddings, cosine search and a local extractive reader with citations |
-| [v2](https://github.com/pankuprudhviraju1/production-rag-api/tree/v2) | BM25, weighted reciprocal rank fusion, cross-encoder reranking and an endpoint for comparing retrieval methods |
-| [v3](https://github.com/pankuprudhviraju1/production-rag-api/tree/v3) | Evaluation, bounded PDF parsing, authenticated API option, streaming, caching, feedback, metrics, optional generative answers, React and Docker |
+| [v1](https://github.com/pankuprudhviraju1/AskFolio/tree/v1) | Page-aware PDF extraction, overlapping chunks, MiniLM embeddings, cosine search and a local extractive reader with citations |
+| [v2](https://github.com/pankuprudhviraju1/AskFolio/tree/v2) | BM25, weighted reciprocal rank fusion, cross-encoder reranking and an endpoint for comparing retrieval methods |
+| [v3](https://github.com/pankuprudhviraju1/AskFolio/tree/v3) | Evaluation, bounded PDF parsing, authenticated API option, streaming, caching, feedback, metrics, optional generative answers, React and Docker |
 
 Use `git switch --detach v1` or `git switch --detach v2` to try the earlier APIs with their own instructions. Return with `git switch main`. Use a fresh library for each version.
 
@@ -66,12 +66,12 @@ BM25 helped with identifiers like `LAB-0081` but sometimes displaced paraphrases
 
 [Method and trade-offs](evaluation/README.md) · [Labeled examples](evaluation/corpus.tsv) · [Per-query ranks and PDF checks](evaluation/results.json)
 
-## How a question travels through Folio
+## How AskFolio answers a question
 
 1. **Index.** A separate Python process extracts selectable text with pypdf. For scans, the browser submits one text string per physical page. Both paths retain the original page numbers. Split each page into 224 WordPiece tokens with 40 tokens of overlap. MiniLM produces normalized 384-dimensional embeddings. SQLite stores filenames, extracted passages and vectors. Matching file contents reuse the original record.
 2. **Retrieve.** Search all documents or one file. Vector search uses exact cosine similarity. Hybrid search merges up to 50 vector and 50 BM25 candidates. Each list contributes its weight divided by `60 + rank` with ranks starting at one. The default keyword weight is 0.5.
 3. **Rerank.** Keep the best three semantic candidates, fill the remaining slots from the fused ranking, and score up to 20 question-passage pairs with an MS MARCO cross-encoder. Return five by default.
-4. **Answer.** For direct questions about a labeled value, Folio checks the selected documents for a unique match before ranking. Conflicting values cause it to abstain. For prose, a SQuAD2 reader looks at passages with cosine similarity of at least 0.24 or a positive reranker logit. It quotes the answer phrase with its units when supported. For a short personal question on one small document, the reader can also check an unlabeled line when two phrasings agree on the same value and location. Open the citation to check the file, page and highlighted quote.
+4. **Answer.** For direct questions about a labeled value, AskFolio checks the selected documents for a unique match before ranking. Conflicting values cause it to abstain. For prose, a SQuAD2 reader looks at passages with cosine similarity of at least 0.24 or a positive reranker logit. It quotes the answer phrase with its units when supported. For a short personal question on one small document, the reader can also check an unlabeled line when two phrasings agree on the same value and location. Open the citation to check the file, page and highlighted quote.
 5. **Observe.** A request trace records timings, retrieval mode, cache state and model usage. Analytics separates live process metrics from the saved benchmark. The answer cache holds 128 entries for five minutes. A separate cache holds 256 query embeddings. Document changes invalidate cached results. Exact field answers and demo uploads bypass the answer cache.
 
 ## Run from source
@@ -148,3 +148,7 @@ See [the environment example](.env.example). Docker Compose reads `.env`. For na
 ## Model credits
 
 The [download script](rag/download.py) fetches pinned ONNX revisions and verifies their SHA-256 digests. Weights are excluded from Git. Embeddings use [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2). Reranking uses [MS MARCO MiniLM L6 v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L-6-v2). The local reader uses [deepset MiniLM SQuAD2](https://huggingface.co/deepset/minilm-uncased-squad2) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) via [lquint’s ONNX conversion](https://huggingface.co/lquint/minilm-uncased-squad2-onnx). This repository uses those weights unchanged.
+
+---
+
+[AskFolio on GitHub](https://github.com/pankuprudhviraju1/AskFolio) · [Prudhvi Raju Panku](https://github.com/pankuprudhviraju1) · [LinkedIn](https://www.linkedin.com/in/p-prudhvi-raju/)
